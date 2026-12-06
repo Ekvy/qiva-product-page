@@ -277,6 +277,10 @@ Seit Dezember 2026 läuft die **Winter-Fassung**: kühlere Farbwerte in den `:ro
 Kaufkarte) und der Abschnitt `#winter` anstelle der früheren Sommer-Edition `#sommer`. Mint
 und Vanille bleiben, damit Seite und Etikett zusammenpassen.
 
+- Die Abschnitte ohne Schneefall (Wirkung, Wirkstoffe, Anwendung, Details, Footer) bekommen
+  ihre Winterakzente aus dem Block **„Winter-Akzente" am Ende von `css/styles.css`**:
+  Eiskanten, Schneeflocken als Wasserzeichen (SVG in `--flake-wm`) und Aufzählungszeichen,
+  eine Schneewehe über dem Footer. Für den Sommer genügt es, diesen Block zu entfernen.
 - Der Abschnitt heisst bewusst **„Winter-Glow", nicht „Winter-Edition"** — es ist dasselbe
   Produkt, niemand soll eine eigene Rezeptur erwarten.
 - Saisontexte bleiben kosmetisch („pflegt", „unterstützt"), keine Heilversprechen.

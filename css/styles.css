@@ -944,3 +944,105 @@ html[data-region="de"] .buy__card .price--center { display: none; }
 @media (max-width: 360px) {
   .region-modal__opts { grid-template-columns: 1fr; }
 }
+
+/* =========================================================================
+   Winter-Akzente für die Abschnitte ohne Schneefall
+   Bewusst leise: Eisblau-Kanten, Schneeflocken als Wasserzeichen und
+   Aufzählungszeichen, eine Schneekante über dem Footer. Kein zusätzliches
+   Bild, keine Animation. Steht am Dateiende, damit es die Grundregeln
+   überschreibt, ohne sie zu verändern -- für den Sommer einfach entfernen.
+   ========================================================================= */
+:root {
+  --ice:        #c9d9e4;          /* Eiskante für Rahmen */
+  --ice-glow:   rgba(190,212,226,.7);
+  --flake-ink:  #8fa9ba;          /* Schneeflocke auf hellem Grund */
+  /* Sechsarmige Schneeflocke als Wasserzeichen (Strich in Mauve, sehr blass) */
+  --flake-wm: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'><g stroke='%238f7c84' stroke-opacity='.14' stroke-width='1.6' stroke-linecap='round' fill='none'><path id='a' d='M0 0V-46M0-32l-9-9M0-32l9-9M0-18l-6-6M0-18l6-6'/><use href='%23a' transform='rotate(60)'/><use href='%23a' transform='rotate(120)'/><use href='%23a' transform='rotate(180)'/><use href='%23a' transform='rotate(240)'/><use href='%23a' transform='rotate(300)'/></g></svg>");
+}
+
+/* Trennlinie: Eisblau statt Salbei, mit einer Schneeflocke in der Mitte */
+.divider {
+  background: linear-gradient(90deg, transparent, rgba(184,154,150,.65) 22%, var(--ice) 42%, transparent 42%,
+              transparent 58%, var(--ice) 58%, rgba(155,191,99,.55) 78%, transparent);
+  box-shadow: none;
+  /* Die Trennlinie ist ein <span>; ohne display:block ignoriert der Browser
+     Breite und Höhe, und sie war nie zu sehen. */
+  display: block; height: 1px;
+}
+.divider::after {
+  content: "\2744"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -52%);
+  font-size: 1rem; line-height: 1; color: var(--flake-ink);
+  text-shadow: 0 0 8px var(--ice-glow);
+}
+
+/* Wirkung: Wasserzeichen-Flocken und frostige Karten */
+.pillars {
+  background-image: var(--flake-wm), var(--flake-wm), var(--flake-wm);
+  background-repeat: no-repeat;
+  background-size: 220px, 120px, 170px;
+  background-position: -40px 30px, 96% 12%, 100% 100%;
+}
+.pillar {
+  background: linear-gradient(180deg, #ffffff 0%, #f6f9fb 100%);
+  border-color: rgba(201,217,228,.75);
+  box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255,255,255,.9);
+}
+.pillar::before { background: linear-gradient(90deg, var(--ice), #ffffff 45%, var(--lime)); }
+.pillar::after {
+  content: "\2744"; position: absolute; top: 1.4rem; right: 1.6rem;
+  font-size: 1.6rem; line-height: 1; color: var(--flake-ink); opacity: .55;
+  transition: transform .6s var(--ease), opacity .4s;
+}
+.pillar:hover::after { transform: rotate(60deg); opacity: .8; }
+
+/* Wirkstoffe: Schneeflocke statt grünem Punkt, eisige Rasterlinien */
+.actives {
+  background: var(--flake-wm) no-repeat 4% 8% / 150px, var(--flake-wm) no-repeat 97% 90% / 210px, var(--bg-pastel);
+}
+.actives__grid { background: rgba(201,217,228,.7); border-color: rgba(201,217,228,.9); }
+.active h3::before {
+  content: "\2744"; width: auto; height: auto; border-radius: 0; background: none;
+  font-size: 1rem; line-height: 1; color: var(--flake-ink);
+  box-shadow: none; text-shadow: 0 0 8px var(--ice-glow);
+}
+.active:hover { background: linear-gradient(180deg, #ffffff, #f7fafc); }
+.actives__hint .actives__hint-ico { background: var(--grad-frost); }
+
+/* Anwendung: Schritte als Eiskristall-Kreise, Bild mit Frostschleier */
+.apply {
+  background: var(--flake-wm) no-repeat 0% 100% / 180px;
+}
+.apply__steps span {
+  background: linear-gradient(160deg, #ffffff, #eef3f7);
+  color: var(--plum); border-color: var(--ice);
+  box-shadow: 0 0 16px var(--ice-glow);
+}
+.apply__media { position: relative; }
+.apply__media picture { position: relative; display: block; }
+.apply__media picture::after {
+  content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0;
+  border-radius: var(--radius-lg); pointer-events: none;
+  background: radial-gradient(ellipse 90% 55% at 50% 0%, rgba(223,232,239,.35), transparent 65%);
+}
+
+/* Details: frostiges Glas mit Eiskante */
+.details {
+  background: var(--flake-wm) no-repeat 8% 70% / 190px, var(--flake-wm) no-repeat 92% 20% / 130px, var(--bg-pastel-light);
+}
+.specs {
+  background: linear-gradient(180deg, rgba(255,255,255,.95), rgba(246,249,251,.95));
+  border: 1px solid rgba(201,217,228,.8);
+}
+.specs li { border-bottom-color: rgba(201,217,228,.6); }
+
+/* Footer: Schneewehe am oberen Rand, als läge Schnee auf dem Footer.
+   Eine geschwungene SVG-Kontur, waagrecht gekachelt: die untere Hälfte
+   deckt die Footer-Oberkante ab, die Hügel ragen in den Abschnitt darüber.
+   Die Kachel beginnt und endet auf gleicher Höhe, daher keine Naht. */
+.footer { position: relative; }
+.footer::before {
+  content: ""; position: absolute; left: 0; right: 0; top: -15px; height: 30px; pointer-events: none;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 30' preserveAspectRatio='none'><path d='M0 30V8C20 8 30 3 52 4S86 11 110 9 140 2 165 5 200 11 222 9S236 8 240 8V30Z' fill='%23fbfaf9'/></svg>") repeat-x 0 0 / 240px 30px;
+  filter: drop-shadow(0 3px 2px rgba(46,35,31,.22));
+}
+.footer__inner { position: relative; padding-top: .6rem; }
