@@ -263,10 +263,28 @@ nachgezogen werden — der Text ist **nicht** juristisch geprüft.
 - **Google Search Console** (Schritt 9): Domain-Property, Verifikations-TXT, Sitemap
   einreichen.
 - **Schlusschecks** (Schritt 10): Rich Results Test, Social-Preview.
-- **Nach dem 31.08.2026:** Versand-Promo-Leiste in `index.html` und die Launch-Aktion-Klausel
-  in `agb.html` entfernen — **und im JSON-LD `shippingRate` von `0` auf `7.90` setzen.** Der
+- **Nach dem 31.08.2026:** Der Gratis-Versand ist aus Promo-Leiste und Kauf-Sektion in
+  `index.html` raus (Winter-Umbau, Dez. 2026). **Noch offen:** die Launch-Aktion-Klausel in
+  `agb.html` entfernen **und im JSON-LD `shippingRate` von `0` auf `7.90` setzen.** Der
   Wert steht nur deshalb auf 0, weil der Versand bis dahin gratis ist; bleibt er stehen,
   widerspricht die Auszeichnung dem Preis an der Kasse.
+
+## Saisonale Gestaltung
+
+Seit Dezember 2026 läuft die **Winter-Fassung**: kühlere Farbwerte in den `:root`-Variablen von
+`css/styles.css` (Schneeweiss statt Sand, dunklere Mauve-„Winternacht" im Hero, Frost-Blau
+`--frost`), reiner CSS-Schneefall (`.snow`, im Hero, im Winter-Abschnitt und in der
+Kaufkarte) und der Abschnitt `#winter` anstelle der früheren Sommer-Edition `#sommer`. Mint
+und Vanille bleiben, damit Seite und Etikett zusammenpassen.
+
+- Der Abschnitt heisst bewusst **„Winter-Glow", nicht „Winter-Edition"** — es ist dasselbe
+  Produkt, niemand soll eine eigene Rezeptur erwarten.
+- Saisontexte bleiben kosmetisch („pflegt", „unterstützt"), keine Heilversprechen.
+- Wo Schnee hinter Text fällt, muss der Text **deckend** sein (`--on-dark-mute` ist dort
+  überschrieben) — sonst scheinen die Flocken durch die halbtransparenten Buchstaben.
+- Zurück zum Sommer: die Sommer-Fassung steht in der Git-Historie vor dem Winter-Commit.
+  Beim Wechsel `#sommer`/`#winter` auch Navigation, Footer und das JSON-LD
+  (`hasPart`, `SiteNavigationElement`) mitziehen.
 
 ## Hero-Video
 
