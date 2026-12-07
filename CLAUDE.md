@@ -128,7 +128,7 @@ Läuft über denselben Worker, Route **`/kontakt`**. Der Wurzelpfad bleibt der N
 absichtlich, damit die schon eingetragene Worker-URL unverändert weiterfunktioniert.
 
 `kontakt.html` → `js/main.js` → `POST <worker>/kontakt` → Brevo `/v3/smtp/email` →
-`support@ekatlevy.de`. Vorher baute das Formular nur einen `mailto:`-Link; das scheiterte bei
+`info@ekatlevy.de`. Vorher baute das Formular nur einen `mailto:`-Link; das scheiterte bei
 allen ohne eingerichtetes Mailprogramm, und die Nachricht kam nie an.
 
 **Absender ist `newsletter@qiva.ch`, nicht die Adresse des Besuchers.** Letzteres wäre
@@ -237,6 +237,17 @@ Stripe Tax ist aktiv (Firmensitz CH, Schweizer Registrierung). Preise und Versan
 Links nur Menge, Aktiv-Status, Grenzen u. ä.). Neuer Versandpreis heisst: neuen Link anlegen
 und die URL in `index.html` und `js/main.js` tauschen. Bei Coupon-Namen mit `%` mit
 `--data-urlencode` senden, sonst lehnt Stripe den Request mit einer nichtssagenden Meldung ab.
+
+### Bestellbestätigung
+
+Stripe-Quittungen reichen nicht: Kundinnen in Deutschland müssen die Widerrufsbelehrung nach dem
+Kauf auf einem dauerhaften Datenträger bekommen (§ 312f BGB). Deshalb verschickt der Worker beim
+Webhook `checkout.session.completed` (nur bei `payment_status` paid) eine eigene Mail über Brevo,
+Absender `newsletter@qiva.ch`, `replyTo` info@ekatlevy.de. Inhalt in `brevo-proxy/order-mail.js`.
+Bei Lieferland DE hängt sie Widerrufsbelehrung und Muster-Formular an; der Text folgt wörtlich dem
+gesetzlichen Muster und siezt deshalb, nicht umformulieren. `RETURN_ADDRESS_DE` ist `null`, bis
+MLNT als Rücksendeadresse zusagt. Erst Bestand, dann Mail: scheitert die Mail, wiederholt Stripe
+den Webhook, der Bestandsabgleich ist wiederholbar.
 
 ### Lagerbestand
 

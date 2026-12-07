@@ -276,7 +276,7 @@
 
   /* ---- KONTAKTFORMULAR (Kontaktseite) ----
      Schickt die Felder an den Brevo-Proxy (Route /kontakt), der daraus eine
-     Mail an support@ekatlevy.de macht. Vorher öffnete das Formular per mailto
+     Mail an info@ekatlevy.de macht. Vorher öffnete das Formular per mailto
      die E-Mail-App des Nutzers — das scheiterte bei allen, die Webmail nutzen
      oder kein Mailprogramm eingerichtet haben, und die Nachricht kam nie an. */
   const contactForm = document.getElementById("contactForm");
@@ -291,7 +291,7 @@
       };
       const done = contactForm.querySelector(".contact-form__done");
       const btn = contactForm.querySelector("button[type=submit]");
-      const errorText = "Das hat leider nicht geklappt. Schreib uns direkt an support@ekatlevy.de.";
+      const errorText = "Das hat leider nicht geklappt. Schreib uns direkt an info@ekatlevy.de.";
 
       if (btn) { btn.disabled = true; btn.textContent = "Wird gesendet…"; }
 

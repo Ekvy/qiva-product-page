@@ -9,6 +9,8 @@
  * "Newsletter setup (Brevo + Cloudflare Worker)".
  */
 
+import { buildOrderMail, orderNumber, SELLER } from "./order-mail.js";
+
 // --- Konfiguration ---------------------------------------------------------
 const LIST_ID = 4;          // Brevo-Liste "QIVA Newsletter"
 // Achtung: Brevo akzeptiert hier nur seine eigenen DOI-System-Templates. Ein
@@ -48,13 +50,14 @@ const STOCK_GROUPS = {
 // --- Kontaktformular -------------------------------------------------------
 // Empfaenger der Anfragen von kontakt.html. Dieselbe Adresse, die auch im
 // Impressum und auf der Kontaktseite steht.
-const CONTACT_TO = "support@ekatlevy.de";
+const CONTACT_TO = "info@ekatlevy.de";
 // Absender MUSS eine Adresse unserer authentifizierten Domain sein. Die Adresse
 // aus dem Formular hier einzusetzen waere naheliegend, wuerde aber an DMARC
 // scheitern -- wir duerfen nicht im Namen fremder Domains senden, die Mail
 // landete im Spam. Die Besucheradresse kommt stattdessen in replyTo: Ein Klick
 // auf "Antworten" geht damit direkt an die Person.
 const CONTACT_FROM = { name: "QIVA Kontaktformular", email: "newsletter@qiva.ch" };
+const ORDER_FROM = { name: "QIVA", email: "newsletter@qiva.ch" }; // verifizierter Absender, siehe CONTACT_FROM
 
 /**
  * Erlaubte Origins (CORS) und die Seite, auf der der Nutzer nach dem Klick auf
@@ -250,13 +253,42 @@ async function handleStripeWebhook(request, env) {
   const event = JSON.parse(raw);
   if (event.type !== "checkout.session.completed") return json({ ok: true, ignored: event.type }, 200, {});
 
-  const linkId = event.data && event.data.object && event.data.object.payment_link;
+  const session = event.data.object;
+  const linkId = session.payment_link;
   const group = Object.keys(STOCK_GROUPS).find((g) => linkId && STOCK_GROUPS[g].links[linkId]);
-  if (!group) return json({ ok: true, ignored: "kein Bestands-Link" }, 200, {});
 
   // Fehler hier ergeben 500: Stripe wiederholt den Webhook dann automatisch.
-  const result = await syncGroup(group, env);
-  return json({ ok: true, ...result }, 200, {});
+  // Reihenfolge ist Absicht: Der Bestandsabgleich ist wiederholbar, die Mail
+  // nicht. Scheitert erst die Mail, wiederholt Stripe beides, und die Kundin
+  // bekommt trotzdem nur eine Bestätigung.
+  const stock = group ? await syncGroup(group, env) : null;
+  const paid = session.payment_status === "paid" || session.payment_status === "no_payment_required";
+  const mailed = paid && session.customer_details && session.customer_details.email
+    ? await sendOrderMail(session, env) : null;
+  return json({ ok: true, stock, mailed }, 200, {});
+}
+
+/** Bestellbestätigung über Brevo (Inhalt und Widerrufsbelehrung: order-mail.js). */
+async function sendOrderMail(session, env) {
+  const items = (await stripe("checkout/sessions/" + session.id + "/line_items?limit=20", env)).data;
+  const mail = buildOrderMail(session, items);
+  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: { "api-key": env.BREVO_API_KEY, "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({
+      sender: ORDER_FROM,
+      to: [mail.to],
+      replyTo: { email: SELLER.email, name: "QIVA" },
+      subject: mail.subject,
+      htmlContent: mail.html,
+      textContent: mail.text,
+      tags: ["bestellung"],
+      headers: { "X-QIVA-Order": orderNumber(session) },
+    }),
+  });
+  if (!res.ok) throw new Error("Bestellmail " + res.status + ": " + (await res.text()));
+  console.log("Bestellmail", orderNumber(session), "an", mail.to.email.replace(/^(.).*@/, "$1…@"));
+  return orderNumber(session);
 }
 
 async function handleStockSync(request, env) {
