@@ -192,7 +192,7 @@
       label: "Schweiz",
       amount: "CHF" + NBSP + "34,90",
       per: "34,90" + NBSP + "CHF" + NBSP + "/" + NBSP + "100" + NBSP + "ml",
-      buyUrl: "https://buy.stripe.com/00wcN73Xf73Z0wm4TS8Ra01", // 1 Flasche; 2er-Set steht direkt im HTML
+      buyUrl: "#kaufen", // Kauf-Buttons (2er-Set vorne, 1 Flasche) stehen direkt im HTML der Kauf-Karte
     },
   };
   const STORAGE_KEY = "qiva_region";

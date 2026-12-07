@@ -635,6 +635,10 @@ html[data-region="ch"] .promo-bar { display: block; }
 }
 .btn--set:hover { transform: translateY(-2px); border-color: var(--lime); color: var(--lime); }
 .buy__region--ch .buy__note { margin: .9rem auto 0; max-width: 36ch; }
+.buy__set-info { margin: .7rem auto 0; font-size: .9rem; color: var(--on-dark); }
+.buy__set-info strong { color: var(--lime); font-weight: 700; }
+.buy__region--ch .btn--set { margin-top: 1.4rem; }
+.buy__region--ch .buy__note { margin-top: .6rem; }
 
 /* Region-abhängige Blöcke: nur der passende ist sichtbar */
 .buy__region { display: none; }

@@ -447,16 +447,20 @@
           <!-- Zwei Stripe Payment Links. Ihre Verkaufsgrenzen setzt der Worker
                (brevo-proxy, Route /stripe-webhook) nach jedem Kauf neu, damit
                nicht mehr verkauft wird, als in Cham auf Lager ist. -->
-          <a href="https://buy.stripe.com/00wcN73Xf73Z0wm4TS8Ra01"
-             class="btn btn--lime btn--lg btn--buy js-buy" id="buyButton">
-            Jetzt kaufen
-          </a>
+          <!-- Das 2er-Set steht bewusst vorne. Die Buttons tragen KEIN js-buy:
+               main.js würde sonst Text und Link überschreiben. Die js-buy-Buttons
+               in Navigation und Hero führen in der Schweiz hierher (#kaufen). -->
           <a href="https://buy.stripe.com/dRmeVfeBT5ZVfrgcmk8Ra02"
-             class="btn btn--lg btn--set" id="buySetButton">
-            2er-Set, versandkostenfrei
+             class="btn btn--lime btn--lg" id="buySetButton">
+            2er-Set kaufen
           </a>
-          <p class="buy__note">1 Flasche zzgl. CHF&nbsp;7,90 Versand · im 2er-Set versandkostenfrei,
-            ideal zum Verschenken 🎁</p>
+          <p class="buy__set-info">2 Flaschen für CHF&nbsp;69,80 · <strong>versandkostenfrei</strong>
+            · ideal zum Verschenken 🎁</p>
+          <a href="https://buy.stripe.com/00wcN73Xf73Z0wm4TS8Ra01"
+             class="btn btn--lg btn--set" id="buyButton">
+            1 Flasche kaufen
+          </a>
+          <p class="buy__note">1 Flasche CHF&nbsp;34,90 zzgl. CHF&nbsp;7,90 Versand</p>
 
           <!-- Newsletter-Banner mit 10 % Rabatt (auch für die Schweiz) -->
           <div class="newsletter-banner">
