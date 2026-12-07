@@ -123,7 +123,7 @@ Account `info@ekatlevy.de`, free plan. What is configured:
 
 1. **Contact list** `QIVA Newsletter` — **ID 4**.
 2. **Contact attributes** `QUELLE` and `RABATTCODE`, both text. The worker sends these with
-   every signup (`website-ch` / `website-de` and `QIVA20`), which is how we can tell later
+   every signup (`website-ch` / `website-de` and `QIVA10`), which is how we can tell later
    which region a subscriber came from. **If they don't exist, Brevo rejects the request.**
 3. **Double-opt-in template** — **ID 4**, active. The confirm button carries the tag
    `{{ doubleoptin }}`, *not* `{{ params.DOIurl }}` as an earlier version of this README
@@ -138,7 +138,7 @@ Account `info@ekatlevy.de`, free plan. What is configured:
    freshly created template.
 
 4. **One email, and the code is deliberately not in it.** The opt-in mail only teases
-   "20 % Rabatt"; the `QIVA20` code appears **after** the confirmation click, in the overlay
+   "10 % Rabatt"; the `QIVA10` code appears **after** the confirmation click, in the overlay
    on `qiva.ch/?nl=ok#kaufen`. The click stays the price of the discount.
 
    There is **no** post-confirmation mail: the DOI endpoint only redirects to
@@ -217,7 +217,7 @@ const NEWSLETTER_ENDPOINT = "https://qiva-newsletter.bold-dew-8a6f.workers.dev";
 ```
 
 The page has a guard: while the placeholder `DEINE-WORKER-URL` is in there, a signup only
-shows "Danke!" and sends nothing — so the site never looks broken, but the 20 % code is never
+shows "Danke!" and sends nothing — so the site never looks broken, but the 10 % code is never
 delivered either. Changing the worker name or subdomain means updating this line too.
 
 The worker only answers requests whose `Origin` is in its allow-list (`qiva.ch`,
@@ -233,9 +233,9 @@ To repeat it:
 
 1. `python3 -m http.server 8080`, open `http://localhost:8080` (that exact origin — it is in
    the worker's allow-list). Or use the live site, but hard-reload first.
-2. Sign up with a **fresh** address. The form swaps to "Danke! Dein 20 %-Code ist unterwegs".
+2. Sign up with a **fresh** address. The form swaps to "Danke! Dein 10 %-Code ist unterwegs".
 3. Click the confirm button in the mail → lands on `qiva.ch/?nl=ok#kaufen`, the contact is
-   created and joins list 4, and the `QIVA20` overlay appears.
+   created and joins list 4, and the `QIVA10` overlay appears.
 
 Two traps when re-testing:
 

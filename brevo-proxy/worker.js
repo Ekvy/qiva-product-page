@@ -17,7 +17,33 @@ const LIST_ID = 4;          // Brevo-Liste "QIVA Newsletter"
 // abgelehnt, selbst wenn es {{ doubleoptin }} enthält. Template 4 ist Brevos
 // automatisch erzeugtes DOI-Template, inhaltlich auf QIVA umgebaut.
 const DOI_TEMPLATE_ID = 4;  // Brevo-Template "QIVA — Double-Opt-In Bestätigung"
-const DISCOUNT_CODE = "QIVA20";
+const DISCOUNT_CODE = "QIVA10"; // Stripe-Promotion-Code, 10 % auf die erste Bestellung
+
+// --- Lagerbestand (Stripe Payment Links) -------------------------------------
+// Stripe kennt keinen Lagerbestand. Jede Bestandsgruppe ist ein physisches
+// Lager mit fester Stückzahl; die Links verkaufen daraus 1 bzw. 2 Flaschen pro
+// Kauf. Nach jedem abgeschlossenen Checkout zählt der Worker die Verkäufe aller
+// Links der Gruppe neu und setzt deren Verkaufsgrenze so, dass jeder Link für
+// sich höchstens den Restbestand verkaufen kann. Weil nach jedem Kauf sofort neu
+// gerechnet wird, können sich nur zwei Käufe überschneiden, die innerhalb
+// weniger Sekunden abgeschlossen werden (dann fehlt im schlimmsten Fall eine
+// Flasche). Bei den Mengen hier vertretbar; eine harte Aufteilung des Bestands
+// auf die Links würde dagegen einen Link zu früh "ausverkauft" melden.
+// Neu zählen statt hochzählen: so bleibt
+// das Ergebnis richtig, auch wenn ein Webhook doppelt oder gar nicht ankommt.
+// Bei Nachschub: `stock` erhöhen und neu deployen; die Grenzen ziehen beim
+// nächsten Verkauf nach. Sind die Links schon ausverkauft (inaktiv), kommt kein
+// Verkauf mehr; dann einmal von Hand anstossen:
+//   curl -X POST -H "Authorization: Bearer $STRIPE_WEBHOOK_SECRET" <worker>/stripe-stock-sync
+const STOCK_GROUPS = {
+  ch: {
+    stock: 60, // Flaschen in Cham, Stand Dezember 2026
+    links: {
+      plink_1Uk2dxRzAWy7nk9fVo2uD8F0: 1, // 1 Flasche + Versand CHF 7,90
+      plink_1Uk2dyRzAWy7nk9fR72RfMVy: 2, // 2er-Set, versandkostenfrei
+    },
+  },
+};
 
 // --- Kontaktformular -------------------------------------------------------
 // Empfaenger der Anfragen von kontakt.html. Dieselbe Adresse, die auch im
@@ -60,6 +86,17 @@ function corsHeaders(origin) {
 
 export default {
   async fetch(request, env) {
+    // Stripe-Routen kommen vom Server, nicht aus dem Browser: kein Origin, kein
+    // CORS. Sie stehen deshalb vor der Origin-Prüfung.
+    const route = new URL(request.url).pathname.replace(/\/+$/, "");
+    if (route === "/stripe-webhook" || route === "/stripe-stock-sync") {
+      if (request.method !== "POST") return json({ error: "Method not allowed" }, 405, {});
+      if (!env.STRIPE_SECRET_KEY || !env.STRIPE_WEBHOOK_SECRET) {
+        return json({ error: "Stripe-Secrets fehlen" }, 500, {});
+      }
+      return route === "/stripe-webhook" ? handleStripeWebhook(request, env) : handleStockSync(request, env);
+    }
+
     const origin = request.headers.get("Origin") || "";
 
     // Unbekannte Origins bekommen keine CORS-Freigabe.
@@ -190,6 +227,105 @@ async function handleContact(body, env, cors) {
   try { detail = JSON.stringify(await res.json()); } catch { /* ignore */ }
   console.error("Brevo contact error", res.status, detail);
   return json({ error: "Versand fehlgeschlagen", status: res.status }, 502, cors);
+}
+
+// --- Stripe: Webhook und Bestandsabgleich ------------------------------------
+
+async function handleStripeWebhook(request, env) {
+  const raw = await request.text();
+  if (!(await verifyStripeSignature(raw, request.headers.get("Stripe-Signature"), env.STRIPE_WEBHOOK_SECRET))) {
+    return json({ error: "Ungültige Signatur" }, 400, {});
+  }
+  const event = JSON.parse(raw);
+  if (event.type !== "checkout.session.completed") return json({ ok: true, ignored: event.type }, 200, {});
+
+  const linkId = event.data && event.data.object && event.data.object.payment_link;
+  const group = Object.keys(STOCK_GROUPS).find((g) => linkId && STOCK_GROUPS[g].links[linkId]);
+  if (!group) return json({ ok: true, ignored: "kein Bestands-Link" }, 200, {});
+
+  // Fehler hier ergeben 500: Stripe wiederholt den Webhook dann automatisch.
+  const result = await syncGroup(group, env);
+  return json({ ok: true, ...result }, 200, {});
+}
+
+async function handleStockSync(request, env) {
+  const auth = request.headers.get("Authorization") || "";
+  if (!timingSafeEqual(auth, "Bearer " + env.STRIPE_WEBHOOK_SECRET)) {
+    return json({ error: "Nicht erlaubt" }, 401, {});
+  }
+  const results = {};
+  for (const group of Object.keys(STOCK_GROUPS)) results[group] = await syncGroup(group, env);
+  return json({ ok: true, results }, 200, {});
+}
+
+/** Zählt die Verkäufe einer Gruppe neu und setzt die Grenzen aller ihrer Links. */
+async function syncGroup(group, env) {
+  const { stock, links } = STOCK_GROUPS[group];
+  const counts = {};
+  let sold = 0;
+  for (const [id, bottles] of Object.entries(links)) {
+    counts[id] = await countCompletedSessions(id, env);
+    sold += counts[id] * bottles;
+  }
+  const remaining = Math.max(0, stock - sold);
+
+  for (const [id, bottles] of Object.entries(links)) {
+    const more = Math.floor(remaining / bottles);
+    const params = more > 0
+      ? { active: "true", "restrictions[completed_sessions][limit]": String(counts[id] + more) }
+      : { active: "false" };
+    await stripe("payment_links/" + id, env, params);
+  }
+  console.log("Bestand", group, JSON.stringify({ stock, sold, remaining, counts }));
+  return { group, stock, sold, remaining };
+}
+
+async function countCompletedSessions(linkId, env) {
+  let n = 0;
+  let after = "";
+  for (;;) {
+    const q = "checkout/sessions?limit=100&status=complete&payment_link=" + linkId + (after ? "&starting_after=" + after : "");
+    const page = await stripe(q, env);
+    n += page.data.length;
+    if (!page.has_more) return n;
+    after = page.data[page.data.length - 1].id;
+  }
+}
+
+async function stripe(path, env, form) {
+  const res = await fetch("https://api.stripe.com/v1/" + path, {
+    method: form ? "POST" : "GET",
+    headers: {
+      Authorization: "Bearer " + env.STRIPE_SECRET_KEY,
+      ...(form ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
+    },
+    body: form ? new URLSearchParams(form).toString() : undefined,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error("Stripe " + res.status + " " + path + ": " + JSON.stringify(data.error || data));
+  return data;
+}
+
+/** Stripe-Signatur prüfen: HMAC-SHA256 über "<t>.<body>", höchstens 5 Minuten alt. */
+async function verifyStripeSignature(raw, header, secret) {
+  if (!header) return false;
+  const parts = header.split(",").map((p) => p.split("="));
+  const t = (parts.find(([k]) => k === "t") || [])[1];
+  const sigs = parts.filter(([k]) => k === "v1").map(([, v]) => v);
+  if (!t || !sigs.length || Math.abs(Date.now() / 1000 - Number(t)) > 300) return false;
+
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(t + "." + raw));
+  const hex = [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return sigs.some((s) => timingSafeEqual(s, hex));
+}
+
+function timingSafeEqual(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
 }
 
 function json(obj, status, cors) {

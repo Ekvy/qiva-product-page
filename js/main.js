@@ -4,10 +4,10 @@
 
   /* ---- Newsletter bestätigt: Gutscheincode nach dem Double-Opt-In anzeigen ----
      Brevo leitet nach dem Klick auf "Anmeldung bestätigen" mit ?nl=ok hierher.
-     Erst dann (nach der Bestätigung) wird der Code QIVA20 sichtbar. */
+     Erst dann (nach der Bestätigung) wird der Code QIVA10 sichtbar. */
   (function revealCoupon() {
     if (!/[?&]nl=ok\b/.test(window.location.search)) return;
-    const CODE = "QIVA20";
+    const CODE = "QIVA10";
     const overlay = document.createElement("div");
     overlay.setAttribute("role", "dialog");
     overlay.setAttribute("aria-modal", "true");
@@ -23,7 +23,7 @@
         '<div style="padding:34px 30px 8px;">' +
           '<p style="margin:0 0 6px;font-size:12px;letter-spacing:.26em;text-transform:uppercase;color:#6f8a47;font-weight:600;">Anmeldung bestätigt 🌿</p>' +
           '<h2 style="margin:0 0 14px;font-family:\'Bebas Neue\',\'Arial Narrow\',Arial,sans-serif;font-weight:400;font-size:32px;color:#43332e;">Willkommen bei QIVA</h2>' +
-          '<p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#463830;">Hier ist dein Gutschein für <strong>20 % auf deine erste Bestellung</strong>:</p>' +
+          '<p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#463830;">Hier ist dein Gutschein für <strong>10 % auf deine erste Bestellung</strong>:</p>' +
         '</div>' +
         '<div style="margin:0 30px 24px;padding:22px;background:#efe6cf;border:2px dashed #6f8a47;border-radius:16px;">' +
           '<div style="font-family:\'Bebas Neue\',\'Arial Narrow\',Arial,sans-serif;font-size:40px;letter-spacing:.16em;color:#43332e;padding-left:.16em;">' + CODE + '</div>' +
@@ -105,10 +105,10 @@
     });
   });
 
-  /* ---- NEWSLETTER (Double-Opt-In via Brevo, 20% Rabatt) ----
+  /* ---- NEWSLETTER (Double-Opt-In via Brevo, 10 % Rabatt) ----
      Sendet die E-Mail an den Brevo-Proxy (Cloudflare Worker). Der Worker meldet
      die Adresse per Double-Opt-In bei Brevo an (Liste "QIVA Newsletter") und
-     verschickt die Bestätigungsmail mit dem Code QIVA20. Der API-Key liegt
+     verschickt die Bestätigungsmail mit dem Code QIVA10. Der API-Key liegt
      ausschließlich im Worker, nie hier im öffentlichen Code.
      Einrichtung: README.md → "Newsletter setup (Brevo + Cloudflare Worker)".
      -> Nach dem Deploy des Workers hier die URL eintragen: */
@@ -148,7 +148,7 @@
         if (hint) hint.hidden = true;
         if (done) done.hidden = false;
       } catch (err) {
-        if (btn) { btn.disabled = false; btn.textContent = btn.dataset.label || "20 % sichern"; }
+        if (btn) { btn.disabled = false; btn.textContent = btn.dataset.label || "10 % sichern"; }
         if (hint) {
           hint.hidden = false;
           hint.textContent = "Ups, das hat gerade nicht geklappt. Bitte versuche es später erneut.";
@@ -183,8 +183,8 @@
     de: {
       flag: "🇩🇪",
       label: "Deutschland",
-      amount: "CHF" + NBSP + "27,50",
-      per: "27,50" + NBSP + "CHF" + NBSP + "/" + NBSP + "100" + NBSP + "ml",
+      amount: "29,90" + NBSP + "€",
+      per: "29,90" + NBSP + "€" + NBSP + "/" + NBSP + "100" + NBSP + "ml",
       buyUrl: null, // in Deutschland noch kein Verkauf -> Coming soon + Newsletter
     },
     ch: {
@@ -192,7 +192,7 @@
       label: "Schweiz",
       amount: "CHF" + NBSP + "34,90",
       per: "34,90" + NBSP + "CHF" + NBSP + "/" + NBSP + "100" + NBSP + "ml",
-      buyUrl: "https://buy.stripe.com/00w4gBeBT2NJenceus8Ra00",
+      buyUrl: "https://buy.stripe.com/00wcN73Xf73Z0wm4TS8Ra01", // 1 Flasche; 2er-Set steht direkt im HTML
     },
   };
   const STORAGE_KEY = "qiva_region";

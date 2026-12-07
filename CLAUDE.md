@@ -168,8 +168,8 @@ Der Bestätigungslink im Template ist `{{ doubleoptin }}` — **nicht** `{{ para
 Die Attribute `QUELLE` und `RABATTCODE` müssen im Konto existieren, sonst quittiert Brevo
 jede Anmeldung mit 400.
 
-**Eine Mail, und der Code steht bewusst nicht darin.** Die Opt-In-Mail zeigt nur „20 % Rabatt"
-als Teaser; der Code `QIVA20` erscheint erst **nach** dem Bestätigungsklick, im Overlay auf
+**Eine Mail, und der Code steht bewusst nicht darin.** Die Opt-In-Mail zeigt nur „10 % Rabatt"
+als Teaser; der Code `QIVA10` erscheint erst **nach** dem Bestätigungsklick, im Overlay auf
 `qiva.ch/?nl=ok#kaufen`. So bleibt der Klick der Preis für den Rabatt.
 
 Es gibt **keine** Mail nach der Bestätigung, und das ist keine Nachlässigkeit: Der DOI-Endpunkt
@@ -205,10 +205,55 @@ den Aufruf direkt gegen `https://api.brevo.com/v3/contacts/doubleOptinConfirmati
 
 ---
 
+## Stripe (Kasse)
+
+Gekauft wird über **Stripe Payment Links**, kein eigener Shop-Code. Konto „Ekat Levy GmbH",
+Live-Modus. Für Claude gibt es den eingeschränkten Schlüssel `STRIPE_SECRET_KEY` in `.env`:
+Produkte, Preise, Payment Links, Versandtarife, Coupons/Promotion Codes, Tax-Einstellungen
+schreiben; Checkout Sessions, Charges, PaymentIntents lesen. **Keine** Auszahlungen, Kunden,
+Erstattungen. Änderungen an Links und Preisen wirken sofort auf die echte Kasse.
+
+| Objekt | ID / Wert |
+|---|---|
+| Produkt | `prod_Um9kpeLwHeZ4D9` „QIVA Sculpt Active Sculpt Body Cream" |
+| Preis CH | `price_1TmbRHRzAWy7nk9fKsETK86l`, CHF 34,90 inkl. MWST |
+| Link 1 Flasche (CH) | `plink_1Uk2dxRzAWy7nk9fVo2uD8F0`, Versand `shr_1Uk2dTRzAWy7nk9fCijp2wcw` CHF 7,90 |
+| Link 2er-Set (CH) | `plink_1Uk2dyRzAWy7nk9fR72RfMVy`, Versand `shr_1Uk2dURzAWy7nk9fPaMeQFgb` gratis |
+| Alter Link (bis Dez. 2026) | `plink_1TtoFfRzAWy7nk9fVRxwiKXx`, ohne Versand; nach dem Umstieg deaktivieren |
+| Winter-Code | `WINTER10`, 10 %, gültig bis 15.01.2027 23:59 |
+| Newsletter-Code | `QIVA10`, 10 % (ersetzt das abgelaufene `QIVA20`) |
+
+Stripe Tax ist aktiv (Firmensitz CH, Schweizer Registrierung). Preise und Versand sind
+**inklusive** Steuer.
+
+**Payment Links können ihre Versandoption nicht ändern** (die API erlaubt bei bestehenden
+Links nur Menge, Aktiv-Status, Grenzen u. ä.). Neuer Versandpreis heisst: neuen Link anlegen
+und die URL in `index.html` und `js/main.js` tauschen. Bei Coupon-Namen mit `%` mit
+`--data-urlencode` senden, sonst lehnt Stripe den Request mit einer nichtssagenden Meldung ab.
+
+### Lagerbestand
+
+Stripe kennt keinen Bestand. Der Worker (`brevo-proxy/worker.js`, `STOCK_GROUPS`) hört auf den
+Webhook `checkout.session.completed` (Route `/stripe-webhook`), zählt die Verkäufe aller Links
+einer Bestandsgruppe neu und setzt deren `restrictions.completed_sessions.limit`, bzw.
+deaktiviert sie bei 0. Gruppe `ch` = 60 Flaschen in Cham (Stand Dez. 2026). Bei Nachschub
+`stock` erhöhen, deployen und einmal anstossen:
+
+```bash
+curl -X POST -H "Authorization: Bearer $STRIPE_WEBHOOK_SECRET" \
+  https://qiva-newsletter.bold-dew-8a6f.workers.dev/stripe-stock-sync
+```
+
+Worker-Secrets dafür: `STRIPE_SECRET_KEY` und `STRIPE_WEBHOOK_SECRET` (beide per
+`wrangler secret put`, Werte aus `.env`).
+
+---
+
 ## Secrets
 
 `.env` im Repo-Root, Vorlage `.env.example`. Enthält `BREVO_API_KEY`,
-`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`. Ist in `.gitignore` und muss es bleiben.
+`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `STRIPE_SECRET_KEY` (eingeschränkter Schlüssel
+„Claude QIVA", `rk_live_…`) und `STRIPE_WEBHOOK_SECRET`. Ist in `.gitignore` und muss es bleiben.
 
 Werte **nie** mit dem Datei-Tool lesen. Stattdessen in der Shell laden und durchreichen:
 
@@ -258,16 +303,16 @@ nachgezogen werden — der Text ist **nicht** juristisch geprüft.
   Fehlermeldungen fremder Mailserver — die gehen an die Absenderadresse, nicht an `replyTo`,
   und werden verworfen, solange das Postfach nicht existiert. Eine Weiterleitung genügt, ein
   eigenes Postfach ist nicht nötig.
-- **Stripe-Testkauf** von der Live-Domain (README Schritt 8): CHF 27.50, CH-Versandoption,
-  Bestätigungsmail.
+- **Stripe-Testkauf** von der Live-Domain (README Schritt 8): Einzelflasche CHF 34,90 + 7,90
+  Versand, 2er-Set versandfrei, Code WINTER10, Bestätigungsmail; danach prüfen, ob der Webhook
+  die Grenzen der Links nachgezogen hat (`npx wrangler tail`, Zeile „Bestand ch").
 - **Google Search Console** (Schritt 9): Domain-Property, Verifikations-TXT, Sitemap
   einreichen.
 - **Schlusschecks** (Schritt 10): Rich Results Test, Social-Preview.
-- **Nach dem 31.08.2026:** Der Gratis-Versand ist aus Promo-Leiste und Kauf-Sektion in
-  `index.html` raus (Winter-Umbau, Dez. 2026). **Noch offen:** die Launch-Aktion-Klausel in
-  `agb.html` entfernen **und im JSON-LD `shippingRate` von `0` auf `7.90` setzen.** Der
-  Wert steht nur deshalb auf 0, weil der Versand bis dahin gratis ist; bleibt er stehen,
-  widerspricht die Auszeichnung dem Preis an der Kasse.
+- **Deutschland-Verkauf** (USt-Nr. seit 06.12.2026): vor dem Start LUCID-Registrierung
+  (Verpackungsgesetz, mit Bevollmächtigtem), Widerrufsbelehrung für DE, deutsche
+  Steuerregistrierung in Stripe Tax, EUR-Preis 29,90 €, eigene Payment Links mit
+  Bestandsgruppe `de` im Worker. Bis dahin bleibt `buyUrl: null` in `js/main.js`.
 
 ## Saisonale Gestaltung
 

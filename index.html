@@ -20,7 +20,7 @@
   <meta property="og:image:width" content="1254" />
   <meta property="og:image:height" content="1254" />
   <meta property="og:image:alt" content="QIVA Sculpt Active Sculpt Body Cream" />
-  <meta property="product:price:amount" content="27.50" />
+  <meta property="product:price:amount" content="34.90" />
   <meta property="product:price:currency" content="CHF" />
 
   <!-- Twitter -->
@@ -39,9 +39,9 @@
 
   <!-- Structured data: Produkt, Marke, Website + Abschnitts-Navigation.
 
-       ACHTUNG shippingRate: steht auf 0 CHF, weil der Versand laut AGB bis zum
-       31.08.2026 gratis ist. Danach gelten CHF 7,90 pro Bestellung -- den Wert
-       dann hier mitziehen, sonst weicht die Auszeichnung vom Kassenpreis ab.
+       Preis und shippingRate muessen zum Stripe-Checkout passen (Einzelflasche:
+       CHF 34,90 + CHF 7,90 Versand). Aendert sich einer der Werte in Stripe,
+       hier mitziehen, sonst weicht die Auszeichnung vom Kassenpreis ab.
 
        Bewusst NICHT enthalten sind review und aggregateRating. Die Search
        Console meldet sie als (nicht kritische) Verbesserungsvorschläge, aber es
@@ -96,7 +96,7 @@
           { "@type": "SiteNavigationElement", "position": 3, "name": "Wirkstoffe",  "description": "Jeder Wirkstoff mit Sinn gewählt, von Koffein bis Sheabutter.", "url": "https://qiva.ch/#wirkstoffe" },
           { "@type": "SiteNavigationElement", "position": 4, "name": "Anwendung",   "description": "Dein winterliches Sculpt-Ritual.",                         "url": "https://qiva.ch/#anwendung" },
           { "@type": "SiteNavigationElement", "position": 5, "name": "Details",     "description": "Alle Produktdetails auf einen Blick.",                     "url": "https://qiva.ch/#details" },
-          { "@type": "SiteNavigationElement", "position": 6, "name": "Kaufen",      "description": "QIVA Sculpt für CHF 27.50 bestellen.",                     "url": "https://qiva.ch/#kaufen" }
+          { "@type": "SiteNavigationElement", "position": 6, "name": "Kaufen",      "description": "QIVA Sculpt für CHF 34.90 bestellen.",                     "url": "https://qiva.ch/#kaufen" }
         ]
       },
       {
@@ -114,14 +114,14 @@
           "@type": "Offer",
           "url": "https://qiva.ch/#kaufen",
           "priceCurrency": "CHF",
-          "price": "27.50",
+          "price": "34.90",
           "availability": "https://schema.org/InStock",
           "itemCondition": "https://schema.org/NewCondition",
           "areaServed": { "@type": "Country", "name": "CH" },
           "seller": { "@id": "https://qiva.ch/#organization" },
           "shippingDetails": {
             "@type": "OfferShippingDetails",
-            "shippingRate": { "@type": "MonetaryAmount", "value": "0", "currency": "CHF" },
+            "shippingRate": { "@type": "MonetaryAmount", "value": "7.90", "currency": "CHF" },
             "shippingDestination": { "@type": "DefinedRegion", "addressCountry": "CH" },
             "deliveryTime": {
               "@type": "ShippingDeliveryTime",
@@ -168,16 +168,16 @@
        Winter-Fassung. Der Gratis-Versand der Launch-Aktion lief am 31.08.2026
        aus und wird hier deshalb nicht mehr beworben. -->
   <a class="promo-bar" href="#kaufen"
-     aria-label="Winter Glow: 20 Prozent Rabatt auf die erste Bestellung mit Newsletter-Anmeldung">
+     aria-label="Winter Glow: 10 Prozent mit Code WINTER10, 2er-Set versandkostenfrei">
     <div class="promo-bar__track" aria-hidden="true">
-      <span class="promo-bar__item">❄️ Winter Glow &middot; 20&nbsp;% Rabatt auf deine erste Bestellung mit Newsletter-Anmeldung</span>
-      <span class="promo-bar__item">❄️ Winter Glow &middot; 20&nbsp;% Rabatt auf deine erste Bestellung mit Newsletter-Anmeldung</span>
-      <span class="promo-bar__item">❄️ Winter Glow &middot; 20&nbsp;% Rabatt auf deine erste Bestellung mit Newsletter-Anmeldung</span>
-      <span class="promo-bar__item">❄️ Winter Glow &middot; 20&nbsp;% Rabatt auf deine erste Bestellung mit Newsletter-Anmeldung</span>
-      <span class="promo-bar__item">❄️ Winter Glow &middot; 20&nbsp;% Rabatt auf deine erste Bestellung mit Newsletter-Anmeldung</span>
-      <span class="promo-bar__item">❄️ Winter Glow &middot; 20&nbsp;% Rabatt auf deine erste Bestellung mit Newsletter-Anmeldung</span>
+      <span class="promo-bar__item">❄️ Winter Glow &middot; 10&nbsp;% mit Code WINTER10 &middot; 2er-Set versandkostenfrei</span>
+      <span class="promo-bar__item">❄️ Winter Glow &middot; 10&nbsp;% mit Code WINTER10 &middot; 2er-Set versandkostenfrei</span>
+      <span class="promo-bar__item">❄️ Winter Glow &middot; 10&nbsp;% mit Code WINTER10 &middot; 2er-Set versandkostenfrei</span>
+      <span class="promo-bar__item">❄️ Winter Glow &middot; 10&nbsp;% mit Code WINTER10 &middot; 2er-Set versandkostenfrei</span>
+      <span class="promo-bar__item">❄️ Winter Glow &middot; 10&nbsp;% mit Code WINTER10 &middot; 2er-Set versandkostenfrei</span>
+      <span class="promo-bar__item">❄️ Winter Glow &middot; 10&nbsp;% mit Code WINTER10 &middot; 2er-Set versandkostenfrei</span>
     </div>
-    <span class="promo-bar__static">❄️ Winter Glow &middot; 20&nbsp;% Rabatt auf deine erste Bestellung mit Newsletter-Anmeldung</span>
+    <span class="promo-bar__static">❄️ Winter Glow &middot; 10&nbsp;% mit Code WINTER10 &middot; 2er-Set versandkostenfrei</span>
   </a>
 
   <!-- ============ NAV ============ -->
@@ -246,8 +246,8 @@
 
           <div class="hero__buy">
             <div class="price">
-              <span class="price__amount" data-price>CHF&nbsp;27,50</span>
-              <span class="price__meta">inkl. MwSt. · 100&nbsp;ml (<span data-price-per>27,50&nbsp;CHF&nbsp;/&nbsp;100&nbsp;ml</span>)</span>
+              <span class="price__amount" data-price>CHF&nbsp;34,90</span>
+              <span class="price__meta">inkl. MwSt. · 100&nbsp;ml (<span data-price-per>34,90&nbsp;CHF&nbsp;/&nbsp;100&nbsp;ml</span>)</span>
             </div>
             <a href="#" class="btn btn--lime btn--lg js-buy" aria-disabled="true">Jetzt kaufen</a>
           </div>
@@ -437,23 +437,32 @@
           mit wärmendem Zitrone-Vanille-Duft. Für dich oder als Geschenk für jemanden,
           der sich diesen Winter etwas Gutes tun soll.</p>
         <div class="price price--center">
-          <span class="price__amount" data-price>CHF&nbsp;27,50</span>
+          <span class="price__amount" data-price>CHF&nbsp;34,90</span>
           <span class="price__meta">inkl. MwSt. · zzgl. Versand</span>
         </div>
 
         <!-- Schweiz: echter Checkout über Stripe Payment Link -->
         <div class="buy__region buy__region--ch">
-          <p class="buy__ship buy__ship--promo">❄️ <strong>Winter Glow</strong> <span class="buy__ship-note">· 20&nbsp;% Rabatt mit Newsletter-Anmeldung ↓</span></p>
-          <a href="https://buy.stripe.com/00w4gBeBT2NJenceus8Ra00"
+          <p class="buy__ship buy__ship--promo">❄️ <strong>Winter Glow</strong> <span class="buy__ship-note">· 10&nbsp;% mit Code <strong class="buy__code">WINTER10</strong> bis 15.&nbsp;Januar</span></p>
+          <!-- Zwei Stripe Payment Links. Ihre Verkaufsgrenzen setzt der Worker
+               (brevo-proxy, Route /stripe-webhook) nach jedem Kauf neu, damit
+               nicht mehr verkauft wird, als in Cham auf Lager ist. -->
+          <a href="https://buy.stripe.com/00wcN73Xf73Z0wm4TS8Ra01"
              class="btn btn--lime btn--lg btn--buy js-buy" id="buyButton">
             Jetzt kaufen
           </a>
+          <a href="https://buy.stripe.com/dRmeVfeBT5ZVfrgcmk8Ra02"
+             class="btn btn--lg btn--set" id="buySetButton">
+            2er-Set, versandkostenfrei
+          </a>
+          <p class="buy__note">1 Flasche zzgl. CHF&nbsp;7,90 Versand · im 2er-Set versandkostenfrei,
+            ideal zum Verschenken 🎁</p>
 
-          <!-- Newsletter-Banner mit 20% Rabatt (auch für die Schweiz) -->
+          <!-- Newsletter-Banner mit 10 % Rabatt (auch für die Schweiz) -->
           <div class="newsletter-banner">
-            <p class="newsletter-banner__title">20&nbsp;% auf deine erste Bestellung 🎁</p>
+            <p class="newsletter-banner__title">10&nbsp;% auf deine erste Bestellung 🎁</p>
             <p class="newsletter-banner__lede">Melde dich zum QIVA-Newsletter an und sichere dir deinen
-              <strong>20&nbsp;%-Gutschein</strong> plus Winterpflege-Tipps &amp; Neuigkeiten.</p>
+              <strong>10&nbsp;%-Gutschein</strong> plus Winterpflege-Tipps &amp; Neuigkeiten.</p>
             <form class="newsletter" data-source="website-ch" novalidate>
               <label class="sr-only" for="nlEmail-ch">E-Mail-Adresse</label>
               <!-- Honeypot: für Menschen unsichtbar. Füllt ein Bot das Feld aus,
@@ -463,21 +472,21 @@
               <div class="newsletter__row">
                 <input type="email" id="nlEmail-ch" name="email" class="newsletter__input"
                        placeholder="deine@email.ch" autocomplete="email" required />
-                <button type="submit" class="btn btn--lime newsletter__btn">20&nbsp;% sichern</button>
+                <button type="submit" class="btn btn--lime newsletter__btn">10&nbsp;% sichern</button>
               </div>
-              <p class="newsletter__hint">Mit der Anmeldung erhältst du deinen 20&nbsp;%-Gutschein für die
+              <p class="newsletter__hint">Mit der Anmeldung erhältst du deinen 10&nbsp;%-Gutschein für die
                 erste Bestellung. Abmeldung jederzeit möglich.</p>
-              <p class="newsletter__done" hidden>Danke! Dein 20&nbsp;%-Code ist unterwegs. Schau in dein
+              <p class="newsletter__done" hidden>Danke! Dein 10&nbsp;%-Code ist unterwegs. Schau in dein
                 Postfach. 💌</p>
             </form>
           </div>
         </div>
 
-        <!-- Deutschland: noch kein Verkauf möglich – Coming soon + Newsletter (20% Rabatt) -->
+        <!-- Deutschland: noch kein Verkauf möglich – Coming soon + Newsletter (10 % Rabatt) -->
         <div class="buy__region buy__region--de">
           <p class="buy__soon">Coming soon in Germany! ❄️</p>
           <p class="buy__soon-lede">QIVA&nbsp;Sculpt ist in Deutschland bald erhältlich. Melde dich
-            für den Newsletter an und sichere dir <strong>20&nbsp;% Rabatt auf deine erste
+            für den Newsletter an und sichere dir <strong>10&nbsp;% Rabatt auf deine erste
             Bestellung</strong> zum Launch.</p>
 
           <!-- ===================================================================
@@ -494,11 +503,11 @@
             <div class="newsletter__row">
               <input type="email" id="nlEmail-de" name="email" class="newsletter__input"
                      placeholder="deine@email.de" autocomplete="email" required />
-              <button type="submit" class="btn btn--lime newsletter__btn">20&nbsp;% sichern</button>
+              <button type="submit" class="btn btn--lime newsletter__btn">10&nbsp;% sichern</button>
             </div>
-            <p class="newsletter__hint">Mit der Anmeldung erhältst du deinen 20&nbsp;%-Gutschein für die
+            <p class="newsletter__hint">Mit der Anmeldung erhältst du deinen 10&nbsp;%-Gutschein für die
               erste Bestellung. Abmeldung jederzeit möglich.</p>
-            <p class="newsletter__done" hidden>Danke! Dein 20&nbsp;%-Code ist unterwegs. Schau in dein
+            <p class="newsletter__done" hidden>Danke! Dein 10&nbsp;%-Code ist unterwegs. Schau in dein
               Postfach. 💌</p>
           </form>
         </div>

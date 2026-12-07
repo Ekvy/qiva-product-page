@@ -625,6 +625,16 @@ html[data-region="ch"] .promo-bar { display: block; }
 .buy__ship--promo { background: rgba(190,222,130,.2); border-color: rgba(190,222,130,.6); }
 .buy__ship--promo strong { color: var(--lime); font-weight: 800; letter-spacing: .05em; }
 .buy__ship-note { opacity: .78; font-weight: 500; }
+.buy__code { color: var(--on-dark); letter-spacing: .08em; }
+
+/* 2er-Set: zweiter Kauf-Button, ruhiger als der Haupt-Button */
+.btn--set {
+  display: flex; width: min(100%, 380px); margin: .8rem auto 0;
+  background: rgba(255,255,255,.08); color: var(--on-dark);
+  border-color: rgba(255,255,255,.45); font-size: 1rem;
+}
+.btn--set:hover { transform: translateY(-2px); border-color: var(--lime); color: var(--lime); }
+.buy__region--ch .buy__note { margin: .9rem auto 0; max-width: 36ch; }
 
 /* Region-abhängige Blöcke: nur der passende ist sichtbar */
 .buy__region { display: none; }
