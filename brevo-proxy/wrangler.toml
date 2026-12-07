@@ -14,3 +14,8 @@ compatibility_date = "2026-07-01"
 
 # BREVO_API_KEY wird bewusst NICHT hier eingetragen, sondern als Secret
 # gesetzt (wrangler secret put ...). Diese Datei liegt im öffentlichen Repo.
+
+# Montags 06:00 UTC: hält den Brevo-API-Schlüssel aktiv (siehe scheduled() in
+# worker.js). Brevo deaktiviert Schlüssel nach 3 Monaten ohne Nutzung.
+[triggers]
+crons = ["0 6 * * 1"]

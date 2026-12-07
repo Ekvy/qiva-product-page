@@ -163,6 +163,12 @@ DOI-Eigenschaft lässt sich nachträglich **nicht** setzen. Deshalb wurde das QI
 System-Template 4 hineingeschrieben, statt ein neues anzulegen. `DOI_TEMPLATE_ID` niemals auf
 ein frisch erstelltes Template zeigen lassen.
 
+**Brevo deaktiviert API-Schlüssel nach 3 Monaten ohne Nutzung.** Am 02.11.2026 traf das den
+Schlüssel „Newsletter"; danach scheiterte jede Anmeldung mit `{"error":"Brevo-Fehler","status":401}`
+(Brevo: „API Key is not enabled"), unbemerkt bis Dezember. Reaktivieren unter *Settings → SMTP &
+API → API Keys*. Seitdem ruft der Worker per Cron (montags, `scheduled()` in `worker.js`)
+einmal pro Woche `/v3/account` auf, damit der Schlüssel als benutzt gilt.
+
 Der Bestätigungslink im Template ist `{{ doubleoptin }}` — **nicht** `{{ params.DOIurl }}`.
 
 Die Attribute `QUELLE` und `RABATTCODE` müssen im Konto existieren, sonst quittiert Brevo
@@ -221,7 +227,8 @@ Erstattungen. Änderungen an Links und Preisen wirken sofort auf die echte Kasse
 | Link 2er-Set (CH) | `plink_1Uk2dyRzAWy7nk9fR72RfMVy`, Versand `shr_1Uk2dURzAWy7nk9fPaMeQFgb` gratis |
 | Alter Link (bis Dez. 2026) | `plink_1TtoFfRzAWy7nk9fVRxwiKXx`, ohne Versand; nach dem Umstieg deaktivieren |
 | Winter-Code | `WINTER10`, 10 %, gültig bis 15.01.2027 23:59 |
-| Newsletter-Code | `QIVA10`, 10 % (ersetzt das abgelaufene `QIVA20`) |
+| Newsletter-Code | `QIVA10`, 10 %, seit Dez. 2026 im Overlay |
+| Alt-Code | `QIVA20`, 20 %, neu angelegt bis 30.06.2027 für alle, die sich bis Dez. 2026 angemeldet haben (der erste QIVA20 lief am 31.08.2026 ab) |
 
 Stripe Tax ist aktiv (Firmensitz CH, Schweizer Registrierung). Preise und Versand sind
 **inklusive** Steuer.

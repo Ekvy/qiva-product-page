@@ -85,6 +85,17 @@ function corsHeaders(origin) {
 }
 
 export default {
+  // Wöchentlicher Lebenszeichen-Aufruf (Cron in wrangler.toml). Brevo markiert
+  // API-Schlüssel, die 3 Monate nicht benutzt wurden, als inaktiv. Genau das ist
+  // am 02.11.2026 passiert: Nach einem ruhigen Herbst ohne Anmeldungen lehnte
+  // Brevo jede neue Anmeldung mit 401 ab, und niemand merkte es.
+  async scheduled(_event, env) {
+    const res = await fetch("https://api.brevo.com/v3/account", {
+      headers: { "api-key": env.BREVO_API_KEY, Accept: "application/json" },
+    });
+    if (!res.ok) console.error("Brevo-Schlüssel antwortet nicht", res.status, await res.text());
+  },
+
   async fetch(request, env) {
     // Stripe-Routen kommen vom Server, nicht aus dem Browser: kein Origin, kein
     // CORS. Sie stehen deshalb vor der Origin-Prüfung.
