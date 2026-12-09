@@ -245,8 +245,8 @@ Kauf auf einem dauerhaften Datenträger bekommen (§ 312f BGB). Deshalb verschic
 Webhook `checkout.session.completed` (nur bei `payment_status` paid) eine eigene Mail über Brevo,
 Absender `newsletter@qiva.ch`, `replyTo` info@ekatlevy.de. Inhalt in `brevo-proxy/order-mail.js`.
 Bei Lieferland DE hängt sie Widerrufsbelehrung und Muster-Formular an; der Text folgt wörtlich dem
-gesetzlichen Muster und siezt deshalb, nicht umformulieren. `RETURN_ADDRESS_DE` ist `null`, bis
-MLNT als Rücksendeadresse zusagt. Erst Bestand, dann Mail: scheitert die Mail, wiederholt Stripe
+gesetzlichen Muster und siezt deshalb, nicht umformulieren. Rücksendungen aus DE gehen
+an das MLNT-Lager in Berlin (`RETURN_ADDRESS_DE`, zugesagt 09.12.2026, Annahme vorerst kostenlos). Erst Bestand, dann Mail: scheitert die Mail, wiederholt Stripe
 den Webhook, der Bestandsabgleich ist wiederholbar.
 
 ### Lagerbestand

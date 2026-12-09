@@ -18,9 +18,11 @@ export const SELLER = {
   email: "info@ekatlevy.de",
 };
 
-// Adresse für Rücksendungen aus Deutschland. Noch offen (Anfrage an MLNT läuft);
-// solange null, steht in der Mail ein Hinweis, die Adresse per Mail zu erfragen.
-export const RETURN_ADDRESS_DE = null;
+// Adresse für Rücksendungen aus Deutschland: das Lager von MLNT (Malantis), zugesagt am
+// 09.12.2026. Steht im Satz „… an <Adresse> zurückzusenden", daher das Komma am Ende.
+// Bei null fällt die Mail auf „die Adresse, die wir Ihnen … mitteilen" zurück.
+export const RETURN_ADDRESS_DE =
+  "Malantis GmbH, c/o QIVA Retouren, Bruno-Bürgel-Weg 69-81, 12439 Berlin, Deutschland,";
 
 const COUNTRY = { CH: "Schweiz", DE: "Deutschland", AT: "Österreich", LI: "Liechtenstein" };
 
