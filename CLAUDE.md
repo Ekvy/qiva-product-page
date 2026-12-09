@@ -249,6 +249,33 @@ gesetzlichen Muster und siezt deshalb, nicht umformulieren. Rücksendungen aus D
 an das MLNT-Lager in Berlin (`RETURN_ADDRESS_DE`, zugesagt 09.12.2026, Annahme vorerst kostenlos). Erst Bestand, dann Mail: scheitert die Mail, wiederholt Stripe
 den Webhook, der Bestandsabgleich ist wiederholbar.
 
+### Bewertungsanfrage
+
+Täglich 08:00 UTC (Cron `0 8 * * *`, `sendReviewRequests` in `worker.js`) bekommt jede bezahlte,
+nicht erstattete QIVA-Bestellung von genau vor 10 Tagen einmal die Mail aus
+`brevo-proxy/review-mail.js`. Die Sterne darin verlinken auf `bewertung.html?o=<Bestellnr>&t=<Token>&s=<n>`;
+die Seite schickt an `POST /bewertung`, der Worker mailt die Bewertung an info@ekatlevy.de
+(Betreff „[QIVA Kontakt] Bewertung …", markiert „verifizierter Kauf", wenn das Token stimmt).
+**Nichts wird automatisch veröffentlicht**; nur Bewertungen mit „Veröffentlichen erlaubt: ja" dürfen
+auf die Seite, und erst echte Bewertungen rechtfertigen `review`/`aggregateRating` im JSON-LD.
+
+- Rechtlich Werbung an Bestandskundinnen: zulässig nur mit Hinweis beim Kauf (steht im
+  `custom_text` beider Payment Links, seit `REVIEW_SINCE` = 09.12.2026) und Abmeldelink in jeder
+  Mail. Ältere Bestellungen bekommen deshalb keine Anfrage. Neue Payment Links brauchen den
+  Hinweistext ebenfalls.
+- Abmeldungen: `GET /bewertung-stopp`, gespeichert als SHA-256 der Adresse im KV-Namespace
+  `REVIEW_OPTOUT`.
+- Tokens: HMAC mit `STRIPE_WEBHOOK_SECRET`. Wird das Secret getauscht, werden Links aus schon
+  verschickten Mails ungültig (Bewertungen kommen dann als „nicht verifiziert" an).
+- Fällt ein Cron-Lauf aus, bekommt der betroffene Bestelltag keine Anfrage (kein Nachholen).
+
+### Creator-Codes
+
+`tools/creator.py` legt pro Creatorin einen Stripe-Rabattcode an (`add CODE "Name" [--prozent 15]`),
+zeigt Bestellungen und Umsatz pro Code (`report`) und deaktiviert Codes (`stop CODE`). Erkennbar an
+`metadata[creator]`; Coupons „Creator 10 %" usw. werden bei Bedarf angelegt. Ein Testcode
+`TESTCREATOR` ist deaktiviert und kann bleiben.
+
 ### Lagerbestand
 
 Stripe kennt keinen Bestand. Der Worker (`brevo-proxy/worker.js`, `STOCK_GROUPS`) hört auf den
@@ -305,10 +332,11 @@ jeweiligen Dashboard geklickt werden.
 
 ```
 index.html          Startseite (Produkt, Newsletter-Formular, Kauf-Sektion)
-impressum.html  datenschutz.html  agb.html  kontakt.html
+impressum.html  datenschutz.html  agb.html  kontakt.html  bewertung.html (noindex)
 css/styles.css
 js/main.js          Newsletter-Anbindung, Gutschein-Overlay, UI
-brevo-proxy/        Cloudflare Worker (worker.js, wrangler.toml)
+brevo-proxy/        Cloudflare Worker (worker.js, order-mail.js, review-mail.js, wrangler.toml)
+tools/creator.py    Creator-Rabattcodes in Stripe
 CNAME               qiva.ch — von GitHub Pages mitverwaltet
 robots.txt  sitemap.xml
 README.md           Go-live-Ablauf Schritt 1–10 mit Status

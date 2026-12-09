@@ -1060,3 +1060,18 @@ html[data-region="de"] .buy__card .price--center { display: none; }
   filter: drop-shadow(0 3px 2px rgba(46,35,31,.22));
 }
 .footer__inner { position: relative; padding-top: .6rem; }
+
+/* ---------- Bewertungsseite (bewertung.html) ----------
+   Sterne als Radiogruppe: in umgekehrter Reihenfolge im HTML (5 zuerst) und per
+   row-reverse wieder links nach rechts dargestellt. So färbt der Geschwister-
+   Selektor ~ beim Hover und bei der Auswahl alle Sterne links vom gewählten. */
+.review-form__stars { border: 0; padding: 0; margin: 0 0 1.3rem; }
+.review-form__stars legend { font-family: var(--font-body); font-weight: 600; font-size: .9rem; color: var(--ink); margin-bottom: .3rem; }
+.stars { display: inline-flex; flex-direction: row-reverse; gap: .15rem; }
+.stars input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.stars label { font-size: 2.5rem; line-height: 1; color: rgba(70,56,48,.2); cursor: pointer; transition: color .15s, transform .15s; }
+.stars label:hover, .stars label:hover ~ label,
+.stars input:checked ~ label { color: #c9a227; }
+.stars label:hover { transform: scale(1.12); }
+.stars input:focus-visible + label { outline: 2px solid var(--pink); outline-offset: 3px; border-radius: 6px; }
+.review-form__privacy { font-size: .85rem; color: var(--ink-soft); margin: -.6rem 0 1.4rem; }

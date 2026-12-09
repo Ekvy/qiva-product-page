@@ -317,6 +317,55 @@
     });
   }
 
+  /* ---- BEWERTUNG (bewertung.html) ----
+     Der Link aus der Bewertungsmail bringt ?o=<Bestellnr>&t=<Token>&s=<Sterne> mit.
+     o und t gehen unverändert an den Worker, der daran den echten Kauf erkennt;
+     s wählt die in der Mail angeklickten Sterne vor. Ohne Parameter funktioniert
+     das Formular trotzdem, die Bewertung gilt dann als nicht verifiziert. */
+  const reviewForm = document.getElementById("reviewForm");
+  if (reviewForm) {
+    const q = new URLSearchParams(location.search);
+    const preset = reviewForm.querySelector('input[name="stars"][value="' + (q.get("s") || "") + '"]');
+    if (preset) preset.checked = true;
+
+    reviewForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const checked = reviewForm.querySelector('input[name="stars"]:checked');
+      const done = reviewForm.querySelector(".contact-form__done");
+      const btn = reviewForm.querySelector("button[type=submit]");
+      if (!checked) {
+        done.textContent = "Bitte wähle zuerst 1 bis 5 Sterne.";
+        done.hidden = false;
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.textContent = "Wird gesendet…"; }
+      try {
+        const res = await fetch(NEWSLETTER_ENDPOINT.replace(/\/+$/, "") + "/bewertung", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            o: q.get("o") || "",
+            t: q.get("t") || "",
+            stars: Number(checked.value),
+            text: document.getElementById("rvText").value.trim(),
+            name: document.getElementById("rvName").value.trim(),
+            publish: document.getElementById("rvPublish").checked,
+            website: document.getElementById("rvWebsite").value,
+          }),
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        reviewForm.querySelectorAll(".review-form__stars, .contact-form__field, .contact-form__consent, .review-form__privacy, button")
+          .forEach((el) => { el.hidden = true; el.style.display = "none"; });
+        done.textContent = "Vielen Dank für deine Bewertung! 💛 Du hilfst uns und allen, die QIVA noch nicht kennen.";
+        done.hidden = false;
+      } catch (err) {
+        done.textContent = "Das hat leider nicht geklappt. Schreib uns deine Meinung gerne direkt an info@ekatlevy.de.";
+        done.hidden = false;
+        if (btn) { btn.disabled = false; btn.textContent = "Bewertung senden"; }
+      }
+    });
+  }
+
   /* ---- Hero-Video: Start absichern, bei reduzierter Bewegung anhalten ----
      Bei "Bewegung reduzieren" bleibt bewusst das poster-Bild stehen; autoplay
      laesst sich nicht per CSS unterbinden, daher hier.

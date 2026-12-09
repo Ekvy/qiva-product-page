@@ -10,6 +10,7 @@
  */
 
 import { buildOrderMail, orderNumber, SELLER } from "./order-mail.js";
+import { buildReviewMail } from "./review-mail.js";
 
 // --- Konfiguration ---------------------------------------------------------
 const LIST_ID = 4;          // Brevo-Liste "QIVA Newsletter"
@@ -68,6 +69,20 @@ const CONTACT_TO = "info@ekatlevy.de";
 const CONTACT_FROM = { name: "QIVA Kontaktformular", email: "newsletter@qiva.ch" };
 const ORDER_FROM = { name: "QIVA", email: "newsletter@qiva.ch" }; // verifizierter Absender, siehe CONTACT_FROM
 
+// --- Bewertungsanfrage ---------------------------------------------------------
+// Täglich um 08:00 UTC (Cron) bekommen alle bezahlten, nicht erstatteten
+// Bestellungen von genau vor REVIEW_DELAY_DAYS Tagen eine Mail (review-mail.js).
+// Das Zeitfenster ist ein fester Tag, so erwischt jeder Lauf jede Bestellung genau
+// einmal, ohne Buch zu führen. Fällt ein Lauf aus, fehlt die Mail für diesen Tag.
+// REVIEW_SINCE: Zeitpunkt, ab dem die Kaufseiten auf die Anfrage hinweisen
+// (09.12.2026). Ältere Bestellungen bekommen keine, der Hinweis ist Pflicht.
+// Abmeldungen liegen im KV-Namespace REVIEW_OPTOUT (Schlüssel: SHA-256 der Adresse).
+const REVIEW_CRON = "0 8 * * *";
+const REVIEW_DELAY_DAYS = 10;
+const REVIEW_SINCE = 1796834772;
+const REVIEW_PAGE = "https://qiva.ch/bewertung.html";
+const WORKER_URL = "https://qiva-newsletter.bold-dew-8a6f.workers.dev";
+
 /**
  * Erlaubte Origins (CORS) und die Seite, auf der der Nutzer nach dem Klick auf
  * "Anmeldung bestätigen" landet. Beides an einer Stelle, damit es nicht
@@ -101,7 +116,8 @@ export default {
   // API-Schlüssel, die 3 Monate nicht benutzt wurden, als inaktiv. Genau das ist
   // am 02.11.2026 passiert: Nach einem ruhigen Herbst ohne Anmeldungen lehnte
   // Brevo jede neue Anmeldung mit 401 ab, und niemand merkte es.
-  async scheduled(_event, env) {
+  async scheduled(event, env) {
+    if (event.cron === REVIEW_CRON) return sendReviewRequests(event.scheduledTime, env);
     const res = await fetch("https://api.brevo.com/v3/account", {
       headers: { "api-key": env.BREVO_API_KEY, Accept: "application/json" },
     });
@@ -119,6 +135,9 @@ export default {
       }
       return route === "/stripe-webhook" ? handleStripeWebhook(request, env) : handleStockSync(request, env);
     }
+
+    // Abmeldelink aus der Bewertungsmail: ein Klick im Mailprogramm, also GET ohne Origin.
+    if (route === "/bewertung-stopp") return handleReviewOptOut(request, env);
 
     const origin = request.headers.get("Origin") || "";
 
@@ -161,6 +180,9 @@ export default {
     const path = new URL(request.url).pathname.replace(/\/+$/, "");
     if (path === "/kontakt") {
       return handleContact(body, env, cors);
+    }
+    if (path === "/bewertung") {
+      return handleReview(body, env, cors);
     }
 
     const email = String(body.email || "").trim().toLowerCase();
@@ -250,6 +272,131 @@ async function handleContact(body, env, cors) {
   try { detail = JSON.stringify(await res.json()); } catch { /* ignore */ }
   console.error("Brevo contact error", res.status, detail);
   return json({ error: "Versand fehlgeschlagen", status: res.status }, 502, cors);
+}
+
+// --- Bewertungen -------------------------------------------------------------
+
+/** Token für Links in der Bewertungsmail. Schlüssel ist das Webhook-Secret, damit
+ *  kein weiteres Secret gepflegt werden muss; der Präfix trennt die Zwecke. */
+async function sign(purpose, value, env) {
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(env.STRIPE_WEBHOOK_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(purpose + ":" + value));
+  return [...new Uint8Array(mac)].slice(0, 16).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function optOutKey(email) {
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email.trim().toLowerCase()));
+  return "optout:" + [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Cron: Bewertungsanfragen für die Bestellungen von vor REVIEW_DELAY_DAYS Tagen. */
+async function sendReviewRequests(scheduledTime, env) {
+  const day = 86400;
+  const end = Math.floor(scheduledTime / 1000 / 3600) * 3600 - REVIEW_DELAY_DAYS * day; // auf volle Stunde
+  const start = end - day;
+  const links = new Set(Object.values(STOCK_GROUPS).flatMap((g) => Object.keys(g.links)));
+  let after = "", sent = 0, skipped = 0;
+  for (;;) {
+    const page = await stripe("checkout/sessions?limit=100&status=complete&created[gte]=" + start + "&created[lt]=" + end
+      + "&expand[]=data.payment_intent.latest_charge" + (after ? "&starting_after=" + after : ""), env);
+    for (const s of page.data) {
+      const email = s.customer_details && s.customer_details.email;
+      const charge = s.payment_intent && s.payment_intent.latest_charge;
+      const refunded = charge && (charge.refunded || charge.amount_refunded > 0);
+      if (!email || s.created < REVIEW_SINCE || !links.has(s.payment_link) || s.payment_status !== "paid" || refunded
+        || (await env.REVIEW_OPTOUT.get(await optOutKey(email)))) { skipped++; continue; }
+      try {
+        await sendReviewMail(s, email, env);
+        sent++;
+      } catch (e) {
+        console.error("Bewertungsmail fehlgeschlagen", orderNumber(s), String(e));
+      }
+    }
+    if (!page.has_more) break;
+    after = page.data[page.data.length - 1].id;
+  }
+  console.log("Bewertungsanfragen", JSON.stringify({ start, end, sent, skipped }));
+}
+
+async function sendReviewMail(session, email, env) {
+  const nr = orderNumber(session);
+  const ship = (session.collected_information && session.collected_information.shipping_details) || {};
+  const firstName = String(ship.name || session.customer_details.name || "").trim().split(/\s+/)[0] || "";
+  const mail = buildReviewMail({
+    firstName,
+    email,
+    reviewUrl: REVIEW_PAGE + "?o=" + nr + "&t=" + (await sign("review", nr, env)),
+    optOutUrl: WORKER_URL + "/bewertung-stopp?e=" + encodeURIComponent(email) + "&t=" + (await sign("optout", email.toLowerCase(), env)),
+  });
+  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: { "api-key": env.BREVO_API_KEY, "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({
+      sender: ORDER_FROM, to: [mail.to], replyTo: { email: SELLER.email, name: "QIVA" },
+      subject: mail.subject, htmlContent: mail.html, textContent: mail.text, tags: ["bewertung"],
+    }),
+  });
+  if (!res.ok) throw new Error(res.status + ": " + (await res.text()));
+  console.log("Bewertungsmail", nr);
+}
+
+/** GET /bewertung-stopp?e=…&t=… — trägt die Adresse in REVIEW_OPTOUT ein. */
+async function handleReviewOptOut(request, env) {
+  const q = new URL(request.url).searchParams;
+  const email = String(q.get("e") || "").trim().toLowerCase();
+  const ok = email && timingSafeEqual(String(q.get("t") || ""), await sign("optout", email, env));
+  if (ok) await env.REVIEW_OPTOUT.put(await optOutKey(email), new Date().toISOString());
+  const msg = ok
+    ? "Erledigt. Du bekommst von uns keine Bewertungsanfragen mehr. Bestellbestätigungen erhältst du natürlich weiterhin."
+    : "Dieser Link ist leider ungültig. Schreib uns einfach an info@ekatlevy.de, dann tragen wir dich aus.";
+  return new Response(`<!DOCTYPE html><html lang="de"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>QIVA</title></head><body style="margin:0;background:#efe3d2;font-family:Helvetica,Arial,sans-serif;color:#43332e;">
+<div style="max-width:520px;margin:14vh auto;padding:36px 32px;background:#f6efe4;border-radius:22px;text-align:center;">
+<div style="font-size:30px;letter-spacing:.3em;padding-left:.3em;margin-bottom:18px;">QIVA</div>
+<p style="font-size:16px;line-height:1.6;margin:0 0 20px;">${msg}</p>
+<a href="https://qiva.ch/" style="color:#6f8a47;">Zur Startseite</a></div></body></html>`,
+  { status: ok ? 200 : 400, headers: { "Content-Type": "text/html; charset=utf-8" } });
+}
+
+/** POST /bewertung von qiva.ch/bewertung.html — Mail an CONTACT_TO, zum Freigeben. */
+async function handleReview(body, env, cors) {
+  const order = String(body.o || "").trim().toUpperCase().slice(0, 20);
+  const verified = /^QV-[0-9A-Z]{8}$/.test(order)
+    && timingSafeEqual(String(body.t || ""), await sign("review", order, env));
+  const stars = Math.round(Number(body.stars));
+  const text = String(body.text || "").trim().slice(0, 2000);
+  const name = String(body.name || "").trim().slice(0, 60);
+  const publish = body.publish === true;
+  if (!(stars >= 1 && stars <= 5)) return json({ error: "Bitte Sterne wählen" }, 400, cors);
+
+  const starLine = "★".repeat(stars) + "☆".repeat(5 - stars);
+  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: { "api-key": env.BREVO_API_KEY, "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({
+      sender: CONTACT_FROM,
+      to: [{ email: CONTACT_TO }],
+      // Betreff mit „QIVA Kontakt", damit der Gmail-Filter die Mail nicht archiviert.
+      subject: `[QIVA Kontakt] Bewertung ${starLine}${name ? " von " + name : ""}`,
+      textContent: [
+        "Neue Bewertung über qiva.ch/bewertung.html",
+        "",
+        "Sterne:        " + stars + " von 5  " + starLine,
+        "Name:          " + (name || "(keiner)"),
+        "Bestellung:    " + (order || "(keine)") + (verified ? "  (verifizierter Kauf)" : "  (NICHT verifiziert)"),
+        "Veröffentlichen erlaubt: " + (publish ? "ja, mit diesem Namen" : "nein, nur intern"),
+        "",
+        text || "(kein Text)",
+      ].join("\n"),
+      tags: ["bewertung-eingang"],
+    }),
+  });
+  if (!res.ok) {
+    console.error("Bewertung an Brevo fehlgeschlagen", res.status, await res.text());
+    return json({ error: "Versand fehlgeschlagen" }, 502, cors);
+  }
+  return json({ ok: true }, 200, cors);
 }
 
 // --- Stripe: Webhook und Bestandsabgleich ------------------------------------

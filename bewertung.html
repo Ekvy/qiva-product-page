@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bewertung · QIVA Sculpt</title>
+  <meta name="description" content="Wie gefällt dir QIVA Sculpt? Erzähl es uns." />
+  <meta name="robots" content="noindex, follow" />
+  <meta name="theme-color" content="#b39896" />
+  <link rel="canonical" href="https://qiva.ch/bewertung.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="QIVA" />
+  <meta property="og:locale" content="de_CH" />
+  <meta property="og:url" content="https://qiva.ch/bewertung.html" />
+  <meta property="og:title" content="Bewertung · QIVA Sculpt" />
+  <meta property="og:description" content="Wie gefällt dir QIVA Sculpt? Erzähl es uns." />
+  <meta property="og:image" content="https://qiva.ch/assets/brand-gold.jpg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/icon-32.png" />
+  <link rel="apple-touch-icon" href="./assets/icon-180.png" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+
+  <header class="legalbar">
+    <div class="legalbar__inner">
+      <a href="./index.html" aria-label="QIVA, zur Startseite">
+        <img src="./assets/wordmark-bronze.png" alt="QIVA" class="legalbar__logo" />
+      </a>
+      <a href="./index.html" class="legalbar__back">← Zur Startseite</a>
+    </div>
+  </header>
+
+  <main class="legal">
+    <h1 class="legal__title">Wie gefällt dir QIVA?</h1>
+    <p class="legal__updated">Danke, dass du dir eine Minute nimmst. Jede Bewertung lesen wir selbst.</p>
+
+    <!-- Bewertungsformular: schickt an den Worker (Route /bewertung), der eine Mail an
+         info@ekatlevy.de macht. Nichts erscheint automatisch auf der Seite; Bewertungen
+         werden von Hand freigegeben. o/t aus dem Link der Bewertungsmail belegen den Kauf,
+         s setzt die in der Mail angeklickte Sternzahl vor (siehe js/main.js). -->
+    <form class="contact-form review-form" id="reviewForm" novalidate>
+      <fieldset class="review-form__stars">
+        <legend>Deine Bewertung</legend>
+        <div class="stars" role="radiogroup">
+          <input type="radio" id="rs5" name="stars" value="5" required /><label for="rs5" title="5 Sterne: ich liebe sie">★</label>
+          <input type="radio" id="rs4" name="stars" value="4" /><label for="rs4" title="4 Sterne">★</label>
+          <input type="radio" id="rs3" name="stars" value="3" /><label for="rs3" title="3 Sterne">★</label>
+          <input type="radio" id="rs2" name="stars" value="2" /><label for="rs2" title="2 Sterne">★</label>
+          <input type="radio" id="rs1" name="stars" value="1" /><label for="rs1" title="1 Stern: gar nicht">★</label>
+        </div>
+      </fieldset>
+      <div class="contact-form__field">
+        <label for="rvText">Was magst du an QIVA, was könnten wir besser machen?</label>
+        <textarea id="rvText" name="text" rows="6" maxlength="2000"
+          placeholder="Zum Beispiel: Duft, Gefühl auf der Haut, Glow, wie lange du sie schon benutzt …"></textarea>
+      </div>
+      <div class="contact-form__field">
+        <label for="rvName">Name, wie er angezeigt werden soll</label>
+        <input type="text" id="rvName" name="name" maxlength="60" autocomplete="given-name" placeholder="z. B. Anna M." />
+      </div>
+      <label class="contact-form__consent">
+        <input type="checkbox" id="rvPublish" />
+        <span>Ihr dürft meine Bewertung mit diesem Namen auf qiva.ch und in euren Kanälen zeigen.
+          Ohne Häkchen lesen wir sie nur intern.</span>
+      </label>
+      <input type="text" name="website" id="rvWebsite" tabindex="-1" autocomplete="off" class="newsletter__trap" aria-hidden="true" />
+      <p class="review-form__privacy">Mehr zur Verarbeitung deiner Angaben in der <a href="./datenschutz.html">Datenschutzerklärung</a>.</p>
+      <button type="submit" class="btn btn--purple btn--lg contact-form__btn">Bewertung senden</button>
+      <p class="contact-form__done" hidden>Vielen Dank für deine Bewertung! 💛</p>
+    </form>
+  </main>
+
+  <footer class="footer">
+    <div class="footer__inner">
+      <div class="footer__brand">
+        <img src="./assets/wordmark-mint.png" alt="QIVA" class="footer__logo" />
+        <p>Active Sculpt Body Cream · Handmade in Germany</p>
+      </div>
+      <nav class="footer__nav" aria-label="Footer">
+        <a href="./index.html#wirkung">Wirkung</a>
+        <a href="./index.html#wirkstoffe">Wirkstoffe</a>
+        <a href="./index.html#anwendung">Anwendung</a>
+        <a href="./index.html#details">Details</a>
+        <a href="https://www.instagram.com/qiva.care?igsh=MTE3dmFuZ2Z1cHRscQ%3D%3D&amp;utm_source=qr" target="_blank" rel="noopener">Instagram</a>
+      </nav>
+      <div class="footer__legal">
+        <p>QIVA ist eine Marke der Ekat Levy GmbH · Sinserstrasse 67 · 6330 Cham · Schweiz<br />
+          Hergestellt in Deutschland von Malantis GmbH.</p>
+        <p class="footer__links">
+          <a href="./impressum.html">Impressum</a> · <a href="./datenschutz.html">Datenschutz</a> · <a href="./kontakt.html">Kontakt</a> · <a href="./agb.html">AGB</a>
+        </p>
+        <p class="footer__ai">Alle Bild- und Videoinhalte dieser Website sind KI-generiert. <a href="./impressum.html#ki">Mehr dazu</a></p>
+          <p class="footer__copy">© <span id="year">2026</span> QIVA. Alle Rechte vorbehalten.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./js/main.js" defer></script>
+</body>
+</html>

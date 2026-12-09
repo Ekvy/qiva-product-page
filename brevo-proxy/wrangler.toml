@@ -17,5 +17,12 @@ compatibility_date = "2026-07-01"
 
 # Montags 06:00 UTC: hält den Brevo-API-Schlüssel aktiv (siehe scheduled() in
 # worker.js). Brevo deaktiviert Schlüssel nach 3 Monaten ohne Nutzung.
+# Täglich 08:00 UTC: Bewertungsanfragen für die Bestellungen von vor 10 Tagen
+# (sendReviewRequests in worker.js; der Cron-Ausdruck muss mit REVIEW_CRON übereinstimmen).
 [triggers]
-crons = ["0 6 * * 1"]
+crons = ["0 6 * * 1", "0 8 * * *"]
+
+# Abmeldungen von den Bewertungsanfragen.
+[[kv_namespaces]]
+binding = "REVIEW_OPTOUT"
+id = "0d85b6884145410cade56b1968173018"
