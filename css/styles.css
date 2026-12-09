@@ -1075,3 +1075,6 @@ html[data-region="de"] .buy__card .price--center { display: none; }
 .stars label:hover { transform: scale(1.12); }
 .stars input:focus-visible + label { outline: 2px solid var(--pink); outline-offset: 3px; border-radius: 6px; }
 .review-form__privacy { font-size: .85rem; color: var(--ink-soft); margin: -.6rem 0 1.4rem; }
+.review-form__verify { background: rgba(255,255,255,.6); border: 1px solid rgba(70,56,48,.12); border-radius: 16px; padding: 1.2rem 1.3rem .3rem; margin-bottom: 1.6rem; }
+.review-form__verify p { font-size: .92rem; color: var(--ink-soft); margin-bottom: 1rem; }
+.review-form__verify[hidden] { display: none; }

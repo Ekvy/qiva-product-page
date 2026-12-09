@@ -320,11 +320,15 @@
   /* ---- BEWERTUNG (bewertung.html) ----
      Der Link aus der Bewertungsmail bringt ?o=<Bestellnr>&t=<Token>&s=<Sterne> mit.
      o und t gehen unverändert an den Worker, der daran den echten Kauf erkennt;
-     s wählt die in der Mail angeklickten Sterne vor. Ohne Parameter funktioniert
-     das Formular trotzdem, die Bewertung gilt dann als nicht verifiziert. */
+     s wählt die in der Mail angeklickten Sterne vor. Ohne Link fragt die Seite nach
+     Bestellnummer und E-Mail-Adresse, der Worker prüft beides in Stripe. Unbelegte
+     Bewertungen nimmt er nicht an (403), pro Bestellung nur eine (409). */
   const reviewForm = document.getElementById("reviewForm");
   if (reviewForm) {
     const q = new URLSearchParams(location.search);
+    const viaLink = Boolean(q.get("o") && q.get("t"));
+    const verifyBox = document.getElementById("rvVerify");
+    if (!viaLink && verifyBox) verifyBox.hidden = false;
     const preset = reviewForm.querySelector('input[name="stars"][value="' + (q.get("s") || "") + '"]');
     if (preset) preset.checked = true;
 
@@ -338,14 +342,22 @@
         done.hidden = false;
         return;
       }
+      const order = viaLink ? q.get("o") : document.getElementById("rvOrder").value.trim();
+      const email = viaLink ? "" : document.getElementById("rvEmail").value.trim();
+      if (!viaLink && (!order || !email)) {
+        done.textContent = "Bitte gib deine Bestellnummer und die E-Mail-Adresse deiner Bestellung an.";
+        done.hidden = false;
+        return;
+      }
       if (btn) { btn.disabled = true; btn.textContent = "Wird gesendet…"; }
       try {
         const res = await fetch(NEWSLETTER_ENDPOINT.replace(/\/+$/, "") + "/bewertung", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            o: q.get("o") || "",
-            t: q.get("t") || "",
+            o: order,
+            t: viaLink ? q.get("t") : "",
+            email,
             stars: Number(checked.value),
             text: document.getElementById("rvText").value.trim(),
             name: document.getElementById("rvName").value.trim(),
@@ -353,8 +365,16 @@
             website: document.getElementById("rvWebsite").value,
           }),
         });
+        if (res.status === 403 || res.status === 409) {
+          done.textContent = res.status === 409
+            ? "Für diese Bestellung haben wir schon eine Bewertung bekommen. Danke dir! 💛"
+            : "Wir konnten die Bestellung nicht finden. Prüf bitte Bestellnummer und E-Mail-Adresse, oder schreib uns an info@ekatlevy.de.";
+          done.hidden = false;
+          if (btn) { btn.disabled = false; btn.textContent = "Bewertung senden"; }
+          return;
+        }
         if (!res.ok) throw new Error("HTTP " + res.status);
-        reviewForm.querySelectorAll(".review-form__stars, .contact-form__field, .contact-form__consent, .review-form__privacy, button")
+        reviewForm.querySelectorAll(".review-form__verify, .review-form__stars, .contact-form__field, .contact-form__consent, .review-form__privacy, button")
           .forEach((el) => { el.hidden = true; el.style.display = "none"; });
         done.textContent = "Vielen Dank für deine Bewertung! 💛 Du hilfst uns und allen, die QIVA noch nicht kennen.";
         done.hidden = false;

@@ -39,6 +39,20 @@
          werden von Hand freigegeben. o/t aus dem Link der Bewertungsmail belegen den Kauf,
          s setzt die in der Mail angeklickte Sternzahl vor (siehe js/main.js). -->
     <form class="contact-form review-form" id="reviewForm" novalidate>
+      <!-- Nur sichtbar ohne Link aus der Bewertungsmail (js/main.js blendet es dann ein). -->
+      <div class="review-form__verify" id="rvVerify" hidden>
+        <p>Bewerten können nur Kundinnen, die QIVA gekauft haben. Am einfachsten geht es über den Link in unserer
+          Mail. Du findest ihn nicht mehr? Dann gib die Bestellnummer aus deiner Bestellbestätigung und die
+          E-Mail-Adresse an, mit der du bestellt hast.</p>
+        <div class="contact-form__field">
+          <label for="rvOrder">Bestellnummer</label>
+          <input type="text" id="rvOrder" name="order" placeholder="QV-XXXXXXXX" autocomplete="off" maxlength="20" />
+        </div>
+        <div class="contact-form__field">
+          <label for="rvEmail">E-Mail-Adresse der Bestellung</label>
+          <input type="email" id="rvEmail" name="email" autocomplete="email" maxlength="200" />
+        </div>
+      </div>
       <fieldset class="review-form__stars">
         <legend>Deine Bewertung</legend>
         <div class="stars" role="radiogroup">

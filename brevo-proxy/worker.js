@@ -359,16 +359,42 @@ async function handleReviewOptOut(request, env) {
   { status: ok ? 200 : 400, headers: { "Content-Type": "text/html; charset=utf-8" } });
 }
 
-/** POST /bewertung von qiva.ch/bewertung.html — Mail an CONTACT_TO, zum Freigeben. */
+/** Gibt es eine abgeschlossene QIVA-Bestellung mit dieser Nummer und dieser Adresse? */
+async function orderMatches(order, email, env) {
+  const links = new Set(Object.values(STOCK_GROUPS).flatMap((g) => Object.keys(g.links)));
+  let after = "";
+  for (;;) {
+    const page = await stripe("checkout/sessions?limit=100&status=complete" + (after ? "&starting_after=" + after : ""), env);
+    for (const s of page.data) {
+      if (orderNumber(s) === order && links.has(s.payment_link)
+        && String((s.customer_details && s.customer_details.email) || "").toLowerCase() === email) return true;
+    }
+    if (!page.has_more) return false;
+    after = page.data[page.data.length - 1].id;
+  }
+}
+
+/**
+ * POST /bewertung von qiva.ch/bewertung.html — Mail an CONTACT_TO, zum Freigeben.
+ * Nur echte Käuferinnen: entweder Token aus dem Link der Bewertungsmail, oder
+ * Bestellnummer plus die beim Kauf verwendete E-Mail-Adresse (in Stripe geprüft).
+ * Eine Bewertung pro Bestellung (Merker im KV-Namespace REVIEW_OPTOUT).
+ */
 async function handleReview(body, env, cors) {
-  const order = String(body.o || "").trim().toUpperCase().slice(0, 20);
-  const verified = /^QV-[0-9A-Z]{8}$/.test(order)
-    && timingSafeEqual(String(body.t || ""), await sign("review", order, env));
+  const order = String(body.o || "").trim().toUpperCase().replace(/^(QV)?[\s-]*/, "QV-").slice(0, 20);
+  const email = String(body.email || "").trim().toLowerCase().slice(0, 200);
   const stars = Math.round(Number(body.stars));
   const text = String(body.text || "").trim().slice(0, 2000);
   const name = String(body.name || "").trim().slice(0, 60);
   const publish = body.publish === true;
   if (!(stars >= 1 && stars <= 5)) return json({ error: "Bitte Sterne wählen" }, 400, cors);
+  if (!/^QV-[0-9A-Z]{8}$/.test(order)) return json({ error: "nicht verifiziert" }, 403, cors);
+
+  const byLink = timingSafeEqual(String(body.t || ""), await sign("review", order, env));
+  const verified = byLink || (email && (await orderMatches(order, email, env)));
+  if (!verified) return json({ error: "nicht verifiziert" }, 403, cors);
+  const doneKey = "reviewed:" + order;
+  if (await env.REVIEW_OPTOUT.get(doneKey)) return json({ error: "schon bewertet" }, 409, cors);
 
   const starLine = "★".repeat(stars) + "☆".repeat(5 - stars);
   const res = await fetch("https://api.brevo.com/v3/smtp/email", {
@@ -384,7 +410,7 @@ async function handleReview(body, env, cors) {
         "",
         "Sterne:        " + stars + " von 5  " + starLine,
         "Name:          " + (name || "(keiner)"),
-        "Bestellung:    " + (order || "(keine)") + (verified ? "  (verifizierter Kauf)" : "  (NICHT verifiziert)"),
+        "Bestellung:    " + order + "  (verifizierter Kauf, " + (byLink ? "über den Link aus der Mail" : "Bestellnummer und E-Mail geprüft") + ")",
         "Veröffentlichen erlaubt: " + (publish ? "ja, mit diesem Namen" : "nein, nur intern"),
         "",
         text || "(kein Text)",
@@ -396,6 +422,7 @@ async function handleReview(body, env, cors) {
     console.error("Bewertung an Brevo fehlgeschlagen", res.status, await res.text());
     return json({ error: "Versand fehlgeschlagen" }, 502, cors);
   }
+  await env.REVIEW_OPTOUT.put(doneKey, new Date().toISOString());
   return json({ ok: true }, 200, cors);
 }
 

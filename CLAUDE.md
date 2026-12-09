@@ -255,7 +255,9 @@ Täglich 08:00 UTC (Cron `0 8 * * *`, `sendReviewRequests` in `worker.js`) bekom
 nicht erstattete QIVA-Bestellung von genau vor 10 Tagen einmal die Mail aus
 `brevo-proxy/review-mail.js`. Die Sterne darin verlinken auf `bewertung.html?o=<Bestellnr>&t=<Token>&s=<n>`;
 die Seite schickt an `POST /bewertung`, der Worker mailt die Bewertung an info@ekatlevy.de
-(Betreff „[QIVA Kontakt] Bewertung …", markiert „verifizierter Kauf", wenn das Token stimmt).
+(Betreff „[QIVA Kontakt] Bewertung …"). **Nur echte Käuferinnen:** entweder stimmt das Token aus dem
+Mail-Link, oder Bestellnummer plus Kauf-E-Mail passen zu einer QIVA-Session in Stripe; sonst 403. Eine
+Bewertung pro Bestellung (Merker `reviewed:<Nr>` in `REVIEW_OPTOUT`, sonst 409).
 **Nichts wird automatisch veröffentlicht**; nur Bewertungen mit „Veröffentlichen erlaubt: ja" dürfen
 auf die Seite, und erst echte Bewertungen rechtfertigen `review`/`aggregateRating` im JSON-LD.
 
