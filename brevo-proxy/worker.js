@@ -37,9 +37,18 @@ const DISCOUNT_CODE = "QIVA10"; // Stripe-Promotion-Code, 10 % auf die erste Bes
 // nächsten Verkauf nach. Sind die Links schon ausverkauft (inaktiv), kommt kein
 // Verkauf mehr; dann einmal von Hand anstossen:
 //   curl -X POST -H "Authorization: Bearer $STRIPE_WEBHOOK_SECRET" <worker>/stripe-stock-sync
+//
+// `alertAt`: Fällt der Bestand durch einen Verkauf auf diese Zahl oder darunter,
+// geht einmal eine Warnmail an CONTACT_TO (und noch einmal bei 0). Für die
+// spätere Gruppe `de` 60 nehmen: MLNT braucht für eine Nachproduktion etwa
+// vier Wochen (Mindestmenge 250) und bittet um Meldung bei 50 bis 60 Flaschen.
 const STOCK_GROUPS = {
   ch: {
     stock: 60, // Flaschen in Cham, Stand Dezember 2026
+    alertAt: 10,
+    where: "in der Schweiz",
+    hint: "Zeit, Nachschub aus dem MLNT-Lager in die Schweiz zu holen. Für eine Nachproduktion "
+      + "rechnet MLNT mit etwa vier Wochen Vorlauf und mindestens 250 Stück.",
     links: {
       plink_1Uk2dxRzAWy7nk9fVo2uD8F0: 1, // 1 Flasche + Versand CHF 7,90
       plink_1Uk2dyRzAWy7nk9fR72RfMVy: 2, // 2er-Set, versandkostenfrei
@@ -265,7 +274,10 @@ async function handleStripeWebhook(request, env) {
   const paid = session.payment_status === "paid" || session.payment_status === "no_payment_required";
   const mailed = paid && session.customer_details && session.customer_details.email
     ? await sendOrderMail(session, env) : null;
-  return json({ ok: true, stock, mailed }, 200, {});
+  // Zuletzt und ohne Fehler nach aussen: eine gescheiterte Warnmail soll keinen
+  // Webhook-Retry auslösen (sonst ginge die Bestellmail ein zweites Mal raus).
+  const alerted = stock ? await sendStockAlert(group, stock.remaining, STOCK_GROUPS[group].links[linkId], env) : null;
+  return json({ ok: true, stock, mailed, alerted }, 200, {});
 }
 
 /** Bestellbestätigung über Brevo (Inhalt und Widerrufsbelehrung: order-mail.js). */
@@ -289,6 +301,42 @@ async function sendOrderMail(session, env) {
   if (!res.ok) throw new Error("Bestellmail " + res.status + ": " + (await res.text()));
   console.log("Bestellmail", orderNumber(session), "an", mail.to.email.replace(/^(.).*@/, "$1…@"));
   return orderNumber(session);
+}
+
+/**
+ * Warnmail an CONTACT_TO, wenn dieser Verkauf den Bestand einer Gruppe unter
+ * `alertAt` gedrückt hat oder auf 0. Nur beim Überschreiten der Schwelle, nicht
+ * bei jedem weiteren Verkauf darunter: vorher = nachher + verkaufte Flaschen.
+ */
+async function sendStockAlert(group, remaining, bottlesSold, env) {
+  const { alertAt, where, hint } = STOCK_GROUPS[group];
+  const before = remaining + bottlesSold;
+  const empty = remaining === 0 && before > 0;
+  const low = alertAt != null && remaining <= alertAt && before > alertAt;
+  if (!empty && !low) return null;
+
+  const subject = empty
+    ? `[QIVA Bestand] ${where} ausverkauft`
+    : `[QIVA Bestand] nur noch ${remaining} Flaschen ${where}`;
+  const text = (empty
+    ? `QIVA ist ${where} ausverkauft. Die Kauf-Links sind automatisch deaktiviert.\n\n`
+    : `Nach dem letzten Verkauf sind ${where} noch ${remaining} Flaschen übrig.\n\n`)
+    + hint + "\n\n"
+    + "Nach Nachschub: `stock` in brevo-proxy/worker.js erhöhen, deployen und den Bestand "
+    + "einmal anstossen (siehe CLAUDE.md, Abschnitt Lagerbestand).\n";
+  try {
+    const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: { "api-key": env.BREVO_API_KEY, "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ sender: ORDER_FROM, to: [{ email: CONTACT_TO }], subject, textContent: text, tags: ["bestand"] }),
+    });
+    if (!res.ok) throw new Error(res.status + ": " + (await res.text()));
+    console.log("Bestandswarnung", group, remaining);
+    return { group, remaining };
+  } catch (e) {
+    console.error("Bestandswarnung fehlgeschlagen", group, String(e));
+    return null;
+  }
 }
 
 async function handleStockSync(request, env) {

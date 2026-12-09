@@ -262,6 +262,12 @@ curl -X POST -H "Authorization: Bearer $STRIPE_WEBHOOK_SECRET" \
   https://qiva-newsletter.bold-dew-8a6f.workers.dev/stripe-stock-sync
 ```
 
+**Bestandswarnung:** Drückt ein Verkauf den Bestand einer Gruppe auf `alertAt` oder darunter, geht
+einmal eine Mail „[QIVA Bestand] …" an info@ekatlevy.de, ein zweites Mal bei 0. Gruppe `ch`: 10.
+Für die künftige Gruppe `de` 60 setzen (MLNT: ca. 4 Wochen Vorlauf, Mindestmenge 250). Die Mail
+kommt nach der Bestellmail und wirft nie, damit ein Fehler keinen Webhook-Retry auslöst. Der
+Gmail-Filter für newsletter@qiva.ch muss „QIVA Bestand" ausnehmen, sonst landet sie im Archiv.
+
 Worker-Secrets dafür: `STRIPE_SECRET_KEY` und `STRIPE_WEBHOOK_SECRET` (beide per
 `wrangler secret put`, Werte aus `.env`).
 
